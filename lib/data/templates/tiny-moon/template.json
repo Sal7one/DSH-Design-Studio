@@ -1,0 +1,48 @@
+{
+  "id": "tiny-moon",
+  "name": "Moon Compass",
+  "tagline": "A pocket planetarium: the current moon phase renders with a real terminator, stars drift at sidereal rate, and the…",
+  "description": "A pocket planetarium: the current moon phase renders with a real terminator, stars drift at sidereal rate, and the magnetometer turns it into a point-at-the-sky finder.",
+  "archetype": "glyph",
+  "device": "esp32-240",
+  "tags": [
+    "Fun & Ambient",
+    "round",
+    "qmc5883l",
+    "mpu6050",
+    "bh1750"
+  ],
+  "palette": {
+    "name": "Moon Compass",
+    "colors": {
+      "bg": "#0A0E18",
+      "panel": "#121A2A",
+      "accent": "#E9F2EC",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "parallax",
+      "ms": 20000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Moon Compass",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 16,
+    "key": "moon",
+    "category": "fun",
+    "device": "round"
+  }
+}

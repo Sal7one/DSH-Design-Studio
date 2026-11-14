@@ -1,0 +1,48 @@
+{
+  "id": "tiny-nursery",
+  "name": "Nursery Dial",
+  "tagline": "A baby-room guardian that whispers: a soft ring holds the comfort band for temp and humidity, a moon marks night…",
+  "description": "A baby-room guardian that whispers: a soft ring holds the comfort band for temp and humidity, a moon marks night mode, and sound events dot the rim — never a siren.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Home & Health",
+    "round",
+    "sht31",
+    "inmp441",
+    "bh1750"
+  ],
+  "palette": {
+    "name": "Nursery Dial",
+    "colors": {
+      "bg": "#0D1211",
+      "panel": "#17211F",
+      "accent": "#7FD9FF",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "ease",
+      "ms": 8000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Nursery Dial",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 12,
+    "key": "nursery",
+    "category": "home",
+    "device": "round"
+  }
+}

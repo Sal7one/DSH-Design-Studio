@@ -1,0 +1,35 @@
+{
+  "id": "sensor-climate",
+  "name": "Sensor climate",
+  "tagline": "Two ring gauges and a quiet metric row.",
+  "description": "A sensor readout for a round panel: temperature and humidity as ring gauges, then battery, motion and mic level as a compact row. Built for a board with a DHT/BME sensor bolted on, and honest about demo data — every number is labelled as sample data in the brief.",
+  "archetype": "sensor",
+  "device": "esp32-466",
+  "tags": [
+    "sensor",
+    "temperature",
+    "humidity",
+    "gauge",
+    "dashboard"
+  ],
+  "palette": {
+    "name": "Mint",
+    "colors": {
+      "bg": "#000000",
+      "panel": "#142C28",
+      "accent": "#7BE0B0",
+      "text": "#ECEEF4",
+      "muted": "#7E9C94"
+    }
+  },
+  "sprites": true,
+  "pages": [
+    {
+      "id": "index",
+      "name": "Climate",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "motion": []
+}

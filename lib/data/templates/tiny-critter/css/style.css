@@ -1,0 +1,20 @@
+/* Desk Critter — 240 x 240 round concept (TINYDECK 17). */
+
+.screen { border-radius: var(--screen-radius, 50%); }
+.safe { padding: 34px 12px 20px; }
+.is-wide .safe { padding: 2px 6px; width: 100%; height: 100%; }
+.is-wide .face { width: 100%; height: 100%; }
+.screen-bar { justify-content: center; }
+
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.glyph { position: relative; width: 104px; height: 104px; color: var(--accent); }
+.glyph svg { width: 100%; height: 100%; }
+.glyph .rim { fill: none; stroke: var(--border); stroke-width: 8; }
+.glyph .progress { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; opacity: .9; }
+.lines { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.hero { font: 400 15px/1 var(--font-display); color: var(--text); }
+.sub { font: 600 8px/1.3 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.note { font: 500 7px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .35; }
+.dots i.on { opacity: 1; }

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dose Dial</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen is-round">
+  <main class="screen" data-ds-device="esp32-240" data-concept="dose">
+    <div class="safe">
+      <header class="screen-bar"><span class="brand">DOSE · EVERY 8H</span></header>
+      <section class="face" id="main">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="88" />
+          
+          
+          <g class="ticks"><line x1="100" y1="6" x2="100" y2="12" transform="rotate(0 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(15 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(30 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(45 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(60 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(75 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(90 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(105 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(120 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(135 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(150 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(165 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(180 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(195 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(210 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(225 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(240 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(255 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(270 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(285 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(300 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(315 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(330 100 100)" /><line x1="100" y1="6" x2="100" y2="12" transform="rotate(345 100 100)" /></g>
+          <circle class="value" cx="100" cy="100" r="88" stroke-dasharray="409 553" />
+        </svg>
+        <div class="centre">
+          <span class="hero">02:14<span class="unit"></span></span>
+          <span class="sub">NEXT DOSE</span>
+          <span class="note">DONE 09:00 · 17:00</span>
+        </div>
+      </div>
+      <div class="chips"><span class="chip"><b>18:00–20:00</b><span>WINDOW</span></span><span class="chip"><b>0</b><span>MISSED</span></span></div>
+      </section>
+      <footer class="screen-foot">sample data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

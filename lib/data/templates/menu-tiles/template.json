@@ -1,0 +1,35 @@
+{
+  "id": "menu-tiles",
+  "name": "Menu tiles",
+  "tagline": "Six setting tiles and one wide action.",
+  "description": "The settings hub for a small round panel: a 2x3 grid of tiles with an icon, a label and a value, plus one wide accent action. This is the archetype for navigating a device that has no room for a list.",
+  "archetype": "menu",
+  "device": "esp32-466",
+  "tags": [
+    "menu",
+    "settings",
+    "tiles",
+    "navigation",
+    "sprite"
+  ],
+  "palette": {
+    "name": "Violet",
+    "colors": {
+      "bg": "#000000",
+      "panel": "#1E1B33",
+      "accent": "#B79CFF",
+      "text": "#ECEEF4",
+      "muted": "#918BA8"
+    }
+  },
+  "sprites": true,
+  "pages": [
+    {
+      "id": "index",
+      "name": "Menu",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "motion": []
+}

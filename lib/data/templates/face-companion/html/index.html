@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Face companion</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen">
+  <main class="screen" data-ds-device="esp32-466" data-mood="calm">
+    <div class="safe">
+      <header class="screen-bar">
+        <span class="brand">Neo</span>
+        <span class="bar-dot" aria-hidden="true">·</span>
+        <button class="pill" id="mood" type="button">calm</button>
+      </header>
+
+      <section class="face" id="main" aria-label="Companion face">
+        <div class="eyes" aria-hidden="true">
+          <span class="eye"></span>
+          <span class="eye"></span>
+        </div>
+        <div class="hints" aria-hidden="true">
+          <span><svg class="sprite sm"><use href="../sprites/icons.svg#tap"/></svg>tap</span>
+          <span><svg class="sprite sm"><use href="../sprites/icons.svg#hand-hold"/></svg>hold</span>
+        </div>
+        <p class="caption">awake · 2 min</p>
+      </section>
+
+      <footer class="screen-foot">hold for menu</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

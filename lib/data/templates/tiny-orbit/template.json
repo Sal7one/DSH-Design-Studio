@@ -1,0 +1,48 @@
+{
+  "id": "tiny-orbit",
+  "name": "Orbit Clock",
+  "tagline": "Time as a tiny solar system: hours, minutes and seconds ride three orbits, a second city ghost-runs beneath, and…",
+  "description": "Time as a tiny solar system: hours, minutes and seconds ride three orbits, a second city ghost-runs beneath, and ambient light dims it to embers at night.",
+  "archetype": "glyph",
+  "device": "esp32-240",
+  "tags": [
+    "Fun & Ambient",
+    "round",
+    "bh1750",
+    "mpu6050",
+    "ds3231"
+  ],
+  "palette": {
+    "name": "Orbit Clock",
+    "colors": {
+      "bg": "#0A0E18",
+      "panel": "#121A2A",
+      "accent": "#FFB020",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "orbit",
+      "ms": 60000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Orbit Clock",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 15,
+    "key": "orbit",
+    "category": "fun",
+    "device": "round"
+  }
+}

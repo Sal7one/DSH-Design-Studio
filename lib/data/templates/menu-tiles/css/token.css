@@ -1,0 +1,22 @@
+/* Violet — a navigation palette; the accent marks the one primary action. */
+:root {
+  color-scheme: dark;
+  --screen: 466px;
+  --screen-h: 466px;
+  --safe: 20px;
+  --lift: #100e1a;
+  --panel: #1E1B33;
+  --panel2: #272345;
+  --border: #332C55;
+  --text: #ECEEF4;
+  --muted: #918BA8;
+  --accent: #B79CFF;
+  --accent-dim: #8C74D6;
+  --ok: #34C77B;
+  --warn: #F2B64D;
+  --err: #EF5A6D;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 999px;
+}

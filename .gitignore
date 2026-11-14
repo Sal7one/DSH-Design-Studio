@@ -6,6 +6,13 @@ node_modules/
 temp_design_folder/
 # Local Studio data at the repo root only; do not ignore skills/design-studio.
 /design-studio/
+# Local runtime/log noise from developing the plugin:
+*.log
+.env
+.env.*
+.pnpm-store/
+coverage/
+*.local
 
 # External reference implementations (research only; never packaged):
 research/dsh-ui-ux-pro-max/

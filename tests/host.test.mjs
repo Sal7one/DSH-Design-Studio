@@ -416,6 +416,246 @@ test('host half registers current contracts and exercises the studio flow', asyn
   await assert.rejects(() => tool.execute({ action: 'read', slug: 'demo', path: '../escape' }, exec), /invalid path/)
 })
 
+test('a screen design is born at panel size and stays a device design', async () => {
+  const harness = makeHarness()
+  apply(harness.ctx)
+  const tool = harness.registeredTools.get('design_studio')
+  const exec = { agent: { id: 'session-1' } }
+  const files = harness.services.fs.files
+
+  const created = await tool.execute({ action: 'create', slug: 'neo-face', device: 'esp32-466' }, exec)
+  assert.match(created, /for the Neo 466 panel \(466x466 round\)/)
+
+  const index = files.get('/work/project/design-studio/neo-face/html/index.html').content
+  assert.match(index, /data-ds-device="esp32-466"/)
+  assert.match(index, /class="screen"/)
+  assert.match(index, /class="safe"/)
+
+  const tokens = files.get('/work/project/design-studio/neo-face/css/token.css').content
+  assert.match(tokens, /--screen: 466px/)
+  assert.match(tokens, /--safe: 20px/)
+  assert.match(tokens, /--bg: #000000/)
+  assert.match(tokens, /--accent: #FFBE24/, 'the scaffold carries the board palette')
+  assert.match(tokens, /--panel: #172E34/)
+
+  const style = files.get('/work/project/design-studio/neo-face/css/style.css').content
+  assert.match(style, /border-radius: 50%/, 'the mockup itself mirrors the round glass')
+  assert.match(style, /min-height: 44px/, 'touch targets match the panel floor')
+
+  const brief = files.get('/work/project/design-studio/neo-face/design_prompts_forcoders.md').content
+  assert.match(brief, /## Device screen \(NON-NEGOTIABLE\)/)
+  assert.match(brief, /466 x 466 px/)
+  assert.match(brief, /20px inset circle/)
+  assert.match(brief, /No hover and no scroll/)
+  assert.match(brief, /Fixed 466 x 466 canvas/)
+  assert.doesNotMatch(brief, /Responsive, keyboard-focusable/, 'a panel design is not a responsive web page')
+
+  const listed = JSON.parse(await tool.execute({ action: 'list' }, exec))
+  const neo = listed.find((s) => s.slug === 'neo-face')
+  assert.ok(neo.device, 'list exposes the device target so the Studio can open the Screen viewport')
+  assert.equal(neo.device.id, 'esp32-466')
+  assert.equal(neo.device.w, 466)
+  assert.equal(neo.device.h, 466)
+  assert.equal(neo.device.round, true)
+  assert.equal(neo.device.safe, 20)
+
+  await tool.execute({ action: 'create', slug: 'web-page' }, exec)
+  const webList = JSON.parse(await tool.execute({ action: 'list' }, exec))
+  assert.equal(webList.find((s) => s.slug === 'web-page').device, null, 'a web design has no device target')
+  const webBrief = files.get('/work/project/design-studio/web-page/design_prompts_forcoders.md').content
+  assert.match(webBrief, /Responsive, keyboard-focusable/)
+  assert.doesNotMatch(webBrief, /Device screen \(NON-NEGOTIABLE\)/)
+
+  // A new page on a device design is another panel screen, never a web page.
+  assert.match(await tool.execute({ action: 'page_create', slug: 'neo-face', pageId: 'clock', name: 'Clock' }, exec), /created page clock/)
+  const clockPage = files.get('/work/project/design-studio/neo-face/pages/clock.html').content
+  assert.match(clockPage, /data-ds-device="esp32-466"/)
+  assert.match(clockPage, /class="screen"/)
+  assert.match(clockPage, /class="safe"/)
+  assert.doesNotMatch(clockPage, /class="masthead"/)
+  assert.match(await tool.execute({ action: 'page_create', slug: 'web-page', pageId: 'checkout', name: 'Checkout' }, exec), /created page checkout/)
+  const webPage = files.get('/work/project/design-studio/web-page/pages/checkout.html').content
+  assert.match(webPage, /class="page"/)
+  assert.doesNotMatch(webPage, /is-screen/)
+
+  await assert.rejects(() => tool.execute({ action: 'create', slug: 'bad-device', device: 'nope' }, exec), /unknown device target/)
+  assert.equal(files.has('/work/project/design-studio/bad-device/html/index.html'), false, 'a rejected create writes nothing')
+})
+
+test('the template kit installs a finished screen with its prompt pack', async () => {
+  const harness = makeHarness()
+  apply(harness.ctx)
+  const tool = harness.registeredTools.get('design_studio')
+  const exec = { agent: { id: 'session-1' } }
+  const files = harness.services.fs.files
+
+  const listed = JSON.parse(await tool.execute({ action: 'template_list' }, exec))
+  assert.ok(listed.count >= 25, 'the kit ships the hand-built packs plus the imported deck')
+  const ids = listed.templates.map((t) => t.id)
+  for (const id of ['face-companion', 'clock-riyadh', 'sensor-climate', 'now-playing', 'menu-tiles']) {
+    assert.ok(ids.includes(id), 'template listed: ' + id)
+  }
+  const weather = listed.templates.find((t) => t.id === 'tiny-weather')
+  assert.ok(weather, 'an imported deck concept is listed')
+  assert.equal(weather.device.id, 'esp32-240', 'the imported pack keeps its native 240 panel')
+  assert.equal(weather.device.w, 240)
+  assert.equal(weather.device.round, true)
+  assert.equal(weather.source.deck, 'TINYDECK', 'provenance survives the list')
+  const cold = listed.templates.find((t) => t.id === 'tiny-cold')
+  assert.equal(cold.device.id, 'pi-oled-256x64')
+  assert.equal(cold.device.round, false, 'the wide OLED is not round')
+
+  const face = listed.templates.find((t) => t.id === 'face-companion')
+  assert.equal(face.palette.colors.accent, '#FFBE24')
+  assert.equal(face.device.id, 'esp32-466')
+  assert.ok(face.tags.includes('face'))
+  assert.equal(face.motion.length, 2, 'a pack declares its animation cycles')
+  assert.deepEqual(face.motion.map((m) => m.name), ['breathe', 'blink'])
+  assert.equal(face.motion[0].loops, true, 'loop state survives JSON as a boolean')
+  assert.equal(face.motion[0].ms, 6400)
+  const staticPack = listed.templates.find((t) => t.id === 'menu-tiles')
+  assert.deepEqual(staticPack.motion, [], 'a static pack declares no cycles')
+
+  // Smart chrome is a config default and stays editable.
+  const cfg = JSON.parse(await tool.execute({ action: 'config' }, exec))
+  assert.equal(cfg.config.smartTabs, true, 'smart tabs default on')
+  const savedCfg = JSON.parse(await tool.execute({ action: 'config_save', patch: { smartTabs: false } }, exec))
+  assert.equal(savedCfg.config.smartTabs, false)
+  const cfgAfter = JSON.parse(await tool.execute({ action: 'config' }, exec))
+  assert.equal(cfgAfter.config.smartTabs, false, 'smart tabs can be turned off globally')
+  await tool.execute({ action: 'config_save', patch: { smartTabs: true } }, exec)
+
+  const got = JSON.parse(await tool.execute({ action: 'template_get', template: 'sensor-climate' }, exec))
+  assert.match(got.prompt, /Copy-paste prompt/)
+  assert.equal(got.pages[0].id, 'index')
+  assert.match(got.previewUrl, /__templates\/sensor-climate\/html\/index\.html/)
+
+  const created = await tool.execute({ action: 'template_create', slug: 'climate', template: 'sensor-climate' }, exec)
+  assert.match(created, /from template sensor-climate/)
+  assert.match(created, /466x466 round/)
+
+  // An imported pack creates a design at its own panel resolution.
+  const imported = await tool.execute({ action: 'template_create', slug: 'weather-240', template: 'tiny-weather' }, exec)
+  assert.match(imported, /from template tiny-weather/)
+  assert.match(imported, /240x240 round/)
+  const importedRow = JSON.parse(await tool.execute({ action: 'list' }, exec)).find((s) => s.slug === 'weather-240')
+  assert.equal(importedRow.target.kind, 'device')
+  assert.equal(importedRow.target.device.id, 'esp32-240')
+  assert.equal(importedRow.target.device.w, 240)
+  assert.match(
+    harness.services.fs.files.get('/work/project/design-studio/weather-240/css/token.css').content,
+    /--screen: 240px/,
+    'the imported palette is born at 240',
+  )
+  assert.match(
+    harness.services.fs.files.get('/work/project/design-studio/weather-240/design_prompts_forcoders.md').content,
+    /240 x 240/,
+    'the prompt pack talks about the real panel',
+  )
+
+  const root = '/work/project/design-studio/climate';
+  const index = files.get(root + '/html/index.html').content
+  assert.match(index, /#thermometer/, 'the pack html was installed')
+  assert.match(index, /css\/screen\.css/, 'the shared shell link survived')
+  assert.ok(files.has(root + '/css/screen.css'), 'the shared screen shell is copied in')
+  assert.ok(files.has(root + '/sprites/icons.svg'), 'the sprite sheet is copied in')
+  assert.ok(files.has(root + '/sprites/README.md'), 'the sprite guide is copied in')
+  assert.match(files.get(root + '/css/token.css').content, /--accent: #7BE0B0/, 'the pack palette, not the device scaffold palette')
+
+  const brief = files.get(root + '/design_prompts_forcoders.md').content
+  assert.match(brief, /Sensor climate — prompt pack/, 'prompt.md became the design brief')
+  assert.doesNotMatch(brief, /<TBD>/, 'a template brief is complete, not a blank scaffold')
+
+  const listedDesigns = JSON.parse(await tool.execute({ action: 'list' }, exec))
+  const row = listedDesigns.find((s) => s.slug === 'climate')
+  assert.equal(row.template, 'sensor-climate', 'list exposes the template a design came from')
+  assert.equal(row.device.id, 'esp32-466')
+  assert.equal(row.device.round, true)
+
+  const pages = JSON.parse(await tool.execute({ action: 'page_list', slug: 'climate' }, exec))
+  assert.equal(pages.pages.length, 1)
+  assert.equal(pages.pages[0].name, 'Climate', 'the pack page name wins over the default Home')
+
+  await assert.rejects(
+    () => tool.execute({ action: 'template_create', slug: 'nope', template: 'missing-template' }, exec),
+    /unknown template/,
+  )
+  assert.equal(files.has('/work/project/design-studio/nope/html/index.html'), false, 'a rejected template create writes nothing')
+})
+
+test('a design target is one decision, and binding an app creates one', async () => {
+  const harness = makeHarness()
+  apply(harness.ctx)
+  const tool = harness.registeredTools.get('design_studio')
+  const exec = { agent: { id: 'session-1' } }
+  const rowOf = async (slug) => JSON.parse(await tool.execute({ action: 'list' }, exec)).find((s) => s.slug === slug)
+
+  await tool.execute({ action: 'create', slug: 'targeted' }, exec)
+  let row = await rowOf('targeted')
+  assert.equal(row.target.kind, 'web', 'a plain design targets the web')
+  assert.equal(row.target.device, null)
+  assert.equal(row.target.app, null)
+
+  assert.match(await tool.execute({ action: 'target_set', slug: 'targeted', target: 'device' }, exec), /is now Neo 466 466x466 round/)
+  row = await rowOf('targeted')
+  assert.equal(row.target.kind, 'device')
+  assert.equal(row.target.device.round, true)
+  assert.equal(row.target.device.w, 466)
+
+  assert.match(await tool.execute({ action: 'target_set', slug: 'targeted', target: 'android' }, exec), /is now android/)
+  row = await rowOf('targeted')
+  assert.equal(row.target.kind, 'android', 'the App view becomes the target')
+  assert.equal(row.target.device, null, 'switching the target clears the previous one')
+
+  assert.match(await tool.execute({ action: 'target_set', slug: 'targeted', target: 'compose' }, exec), /is now compose/)
+  assert.equal((await rowOf('targeted')).target.kind, 'compose')
+
+  // Binding an Appium app promotes a web design to an Android target by itself.
+  await tool.execute({ action: 'create', slug: 'mirror' }, exec)
+  await tool.execute({
+    action: 'android_config_save',
+    slug: 'mirror',
+    patch: { capabilities: { appPackage: 'com.example.mirror', appActivity: '.Main' } },
+  }, exec)
+  const mirror = await rowOf('mirror')
+  assert.equal(mirror.target.kind, 'android', 'connecting an app defines the target')
+  assert.equal(mirror.target.app.package, 'com.example.mirror')
+  assert.equal(mirror.target.app.activity, '.Main')
+
+  assert.match(await tool.execute({ action: 'target_set', slug: 'targeted', target: 'web' }, exec), /is now web/)
+  const back = await rowOf('targeted')
+  assert.equal(back.target.kind, 'web')
+  assert.equal(back.target.app, null, 'a web target clears the app view')
+
+  // Precedence: an explicit target is not re-derived from a stale Appium config.
+  assert.match(await tool.execute({ action: 'target_set', slug: 'targeted', target: 'device' }, exec), /is now Neo 466/)
+  await tool.execute({
+    action: 'android_config_save',
+    slug: 'targeted',
+    patch: { capabilities: { appPackage: 'com.example.stale', appActivity: '.Main' } },
+  }, exec)
+  assert.equal((await rowOf('targeted')).target.kind, 'device', 'binding an app does not steal an explicit device target')
+
+  assert.match(await tool.execute({ action: 'target_set', slug: 'mirror', target: 'web' }, exec), /is now web/)
+  assert.equal((await rowOf('mirror')).target.kind, 'web', 'an explicit web target wins over the bound Appium config')
+  await tool.execute({
+    action: 'android_config_save',
+    slug: 'mirror',
+    patch: { capabilities: { appPackage: 'com.example.mirror', appActivity: '.Main' } },
+  }, exec)
+  assert.equal((await rowOf('mirror')).target.kind, 'android', 'saving Appium config promotes a web design back to android')
+
+  await assert.rejects(() => tool.execute({ action: 'target_set', slug: 'targeted', target: 'nope' }, exec), /target must be one of/)
+
+  // Deleting a design takes its app target with it (otherwise a re-created slug
+  // would silently inherit the old Appium binding).
+  const files = harness.services.fs.files;
+  const appiumPath = '/work/temp_design_folder/_studio/appium/mirror.json';
+  assert.ok(files.has(appiumPath), 'the Android binding is stored in the profile store')
+  await tool.execute({ action: 'delete', slug: 'mirror' }, exec)
+  assert.equal(files.has(appiumPath), false, 'deleting the design removes its app target config')
+})
+
 test('route serves the API and the live preview', async () => {
   const harness = makeHarness()
   apply(harness.ctx)
@@ -535,6 +775,13 @@ test('QaLens route hides session and refuses source claims for a different app',
   }
   try {
     await tool.execute({ action: 'create', slug: 'fixture' }, exec)
+    // The API creates a design from a template before that slug exists; the
+    // design-root wrapper must not reject it as "unknown design system".
+    const fromApi = await api('studio.templates.create', { slug: 'from-api', template: 'menu-tiles', sessionId: 'session-1' })
+    assert.equal(fromApi.ok, true, 'api template create accepts a new slug')
+    assert.equal(fromApi.data.slug, 'from-api')
+    const listedAfterApi = await api('studio.list', {})
+    assert.ok(JSON.stringify(listedAfterApi.data).includes('from-api'), 'the api-created design is listed')
     assert.equal((await api('studio.features', {})).data.qalensEnabled, false)
     const denied = await api('studio.qalens.attach', { url: `http://127.0.0.1:${server.address().port}` })
     assert.equal(denied.ok, false)

@@ -1,0 +1,124 @@
+/* Now playing — one disc, one track, one transport row. */
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.disc {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #0a0706 0 15%, transparent 15%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 138, 91, 0.16) 0 2px, transparent 2px 8px),
+    radial-gradient(circle at 34% 24%, #4a2f28 0%, #1b0f0c 58%, #080504 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 138, 91, 0.2),
+    inset 0 0 44px rgba(0, 0, 0, 0.75),
+    0 14px 38px rgba(0, 0, 0, 0.6);
+  animation: spin 24s linear infinite;
+}
+
+.disc::after {
+  content: "N";
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #120a08;
+  font: 700 20px/1 var(--font-display);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 4px #0b0706,
+    0 0 0 5px rgba(255, 138, 91, 0.4);
+}
+
+.track {
+  margin: 2px 0 0;
+  font: 600 17px/1.2 var(--font-display);
+  color: var(--text);
+}
+
+.artist {
+  margin: 0;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.progress {
+  width: 232px;
+  margin-top: 4px;
+}
+
+.progress .bar {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  overflow: hidden;
+}
+
+.progress .bar i {
+  display: block;
+  width: 62%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.progress .times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.transport button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.transport button:hover {
+  color: var(--text);
+}
+
+.transport .play {
+  width: 58px;
+  height: 58px;
+  background: var(--accent);
+  color: #140b08;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.transport .play:hover {
+  color: #140b08;
+  filter: brightness(1.06);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

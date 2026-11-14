@@ -1,0 +1,22 @@
+/* Mint — a sensor palette: green for "inside range", everything else quiet. */
+:root {
+  color-scheme: dark;
+  --screen: 466px;
+  --screen-h: 466px;
+  --safe: 20px;
+  --lift: #0a1a15;
+  --panel: #142C28;
+  --panel2: #1B3A34;
+  --border: #265046;
+  --text: #ECEEF4;
+  --muted: #7E9C94;
+  --accent: #7BE0B0;
+  --accent-dim: #4FB98D;
+  --ok: #7BE0B0;
+  --warn: #F2B64D;
+  --err: #EF5A6D;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 999px;
+}

@@ -1,0 +1,141 @@
+/* Face — two amber eyes with lids, exactly the firmware's EyeShape geometry:
+   calm 94x108 (upper lid 47%), happy 100x94 (lower lid 52%),
+   sleepy 98x92 (upper lid 76%), surprised 112x132 (fully open). */
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.eyes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  animation: blink 9s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.eye {
+  position: relative;
+  display: block;
+  width: 94px;
+  height: 108px;
+  border-radius: 47px;
+  overflow: hidden;
+  background: var(--accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 20%, transparent);
+  transition: width 160ms ease, height 160ms ease, transform 160ms ease;
+  animation: breathe 6.4s ease-in-out infinite;
+}
+
+.eye::before,
+.eye::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #000;
+  transition: height 160ms ease;
+}
+
+/* calm: upper lid covers 47% with the firmware's straight lid line */
+.eye::before {
+  top: 0;
+  height: 47%;
+  border-radius: 0;
+}
+
+.eye::after {
+  bottom: 0;
+  height: 0;
+}
+
+/* happy: the lower lid comes up 52% */
+.screen[data-mood="happy"] .eye {
+  width: 100px;
+  height: 94px;
+  transform: translateY(-7px);
+}
+
+.screen[data-mood="happy"] .eye::before {
+  height: 0;
+}
+
+.screen[data-mood="happy"] .eye::after {
+  height: 52%;
+  border-radius: 0;
+}
+
+/* sleepy: upper lid covers 76% */
+.screen[data-mood="sleepy"] .eye {
+  width: 98px;
+  height: 92px;
+  transform: translateY(16px);
+}
+
+.screen[data-mood="sleepy"] .eye::before {
+  height: 76%;
+}
+
+/* surprised: fully open and larger */
+.screen[data-mood="surprised"] .eye {
+  width: 112px;
+  height: 132px;
+  transform: translateY(-8px);
+}
+
+.screen[data-mood="surprised"] .eye::before {
+  height: 0;
+}
+
+.caption {
+  margin: 0;
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: lowercase;
+  color: var(--muted);
+}
+
+/* the two gestures the panel has, drawn from the sprite sheet */
+.hints {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.985);
+  }
+}
+
+@keyframes blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  93% {
+    transform: scaleY(0.06);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "tiny-room",
+  "name": "Room Pod",
+  "tagline": "A wall disc beside every meeting room: free, busy, or ‘air going stale’.",
+  "description": "A wall disc beside every meeting room: free, busy, or ‘air going stale’. Calendar colour owns the ring; CO₂ quietly negotiates longer breaks.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Business & Ops",
+    "round",
+    "scd41",
+    "ld2410",
+    "sht31"
+  ],
+  "palette": {
+    "name": "Room Pod",
+    "colors": {
+      "bg": "#0C110F",
+      "panel": "#17211C",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "breathe",
+      "ms": 8000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Room Pod",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 4,
+    "key": "room",
+    "category": "biz",
+    "device": "round"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "tiny-cold",
+  "name": "Cold Chain Sentinel",
+  "tagline": "A fridge-door logger that argues in evidence: scrolling temperature history, a dotted compliance band, and the…",
+  "description": "A fridge-door logger that argues in evidence: scrolling temperature history, a dotted compliance band, and the exact minutes spent out of range — audit-ready at a glance.",
+  "archetype": "lanes",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Business & Ops",
+    "wide",
+    "ds18b20",
+    "sht31",
+    "reed"
+  ],
+  "palette": {
+    "name": "Cold Chain Sentinel",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "scroll",
+      "ms": 60000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Cold Chain Sentinel",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 5,
+    "key": "cold",
+    "category": "biz",
+    "device": "oled"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "tiny-weather",
+  "name": "Weather Orb",
+  "tagline": "A desk-sized sky. The outer ring paints the day's forecast as a slow gradient, the centre holds one calm…",
+  "description": "A desk-sized sky. The outer ring paints the day's forecast as a slow gradient, the centre holds one calm temperature, and a thin arc counts down to the next rain.",
+  "archetype": "halo",
+  "device": "esp32-240",
+  "tags": [
+    "Environment",
+    "round",
+    "bme280",
+    "bh1750"
+  ],
+  "palette": {
+    "name": "Weather Orb",
+    "colors": {
+      "bg": "#0B1220",
+      "panel": "#111E30",
+      "accent": "#39C6FF",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "sky",
+      "ms": 60000,
+      "iterations": "infinite"
+    },
+    {
+      "name": "rain",
+      "ms": 42000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Weather Orb",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 1,
+    "key": "weather",
+    "category": "env",
+    "device": "round"
+  }
+}

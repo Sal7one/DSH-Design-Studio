@@ -1,0 +1,22 @@
+/* Moon Compass — 240 x 240 round panel.
+   Palette taken from the deck's concept card. */
+:root {
+  color-scheme: dark;
+  --screen: 240px;
+  --screen-h: 240px;
+  --screen-radius: 50%;
+  --safe: 12px;
+  --lift: #121A2A;
+  --panel: #121A2A;
+  --border: #1F2D27;
+  --text: #E9F2EC;
+  --muted: #9DB4A8;
+  --dim: #6E8378;
+  --accent: #E9F2EC;
+  --second: #39C6FF;
+  --alert: #FFB020;
+  --bg: #0A0E18;
+  --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+}

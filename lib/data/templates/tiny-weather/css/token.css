@@ -1,0 +1,22 @@
+/* Weather Orb — 240 x 240 round panel.
+   Palette taken from the deck's concept card. */
+:root {
+  color-scheme: dark;
+  --screen: 240px;
+  --screen-h: 240px;
+  --screen-radius: 50%;
+  --safe: 12px;
+  --lift: #111E30;
+  --panel: #111E30;
+  --border: #1F2D27;
+  --text: #E9F2EC;
+  --muted: #9DB4A8;
+  --dim: #6E8378;
+  --accent: #39C6FF;
+  --second: #FFB020;
+  --alert: #FF5C5C;
+  --bg: #0B1220;
+  --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+}

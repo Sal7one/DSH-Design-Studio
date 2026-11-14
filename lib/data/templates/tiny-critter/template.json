@@ -1,0 +1,49 @@
+{
+  "id": "tiny-critter",
+  "name": "Desk Critter",
+  "tagline": "A tamagotchi for your desk that lives on real sensor data: it shivers when the room is cold, sleeps when the lights…",
+  "description": "A tamagotchi for your desk that lives on real sensor data: it shivers when the room is cold, sleeps when the lights drop, and you feed it by shaking — mood as UI.",
+  "archetype": "glyph",
+  "device": "esp32-240",
+  "tags": [
+    "Fun & Ambient",
+    "round",
+    "bme280",
+    "inmp441",
+    "mpu6050",
+    "bh1750"
+  ],
+  "palette": {
+    "name": "Desk Critter",
+    "colors": {
+      "bg": "#0B100E",
+      "panel": "#141C18",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "idle",
+      "ms": 4000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Desk Critter",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 17,
+    "key": "critter",
+    "category": "fun",
+    "device": "round"
+  }
+}

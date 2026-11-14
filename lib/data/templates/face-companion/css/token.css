@@ -1,0 +1,22 @@
+/* Neo amber — the board's own palette. */
+:root {
+  color-scheme: dark;
+  --screen: 466px;
+  --screen-h: 466px;
+  --safe: 20px;
+  --lift: #0b1416;
+  --panel: #172E34;
+  --panel2: #1F3B42;
+  --border: #2A4A52;
+  --text: #ECEEF4;
+  --muted: #8A98A0;
+  --accent: #FFBE24;
+  --accent-dim: #D99820;
+  --ok: #34C77B;
+  --warn: #F2B64D;
+  --err: #EF5A6D;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 999px;
+}

@@ -1,0 +1,49 @@
+{
+  "id": "tiny-hydro",
+  "name": "Hydro Bench",
+  "tagline": "A hydroponic reservoir's control strip: pH, EC and water temperature as three calm lanes with drift arrows, plus a…",
+  "description": "A hydroponic reservoir's control strip: pH, EC and water temperature as three calm lanes with drift arrows, plus a block gauge for reservoir level before the pump runs dry.",
+  "archetype": "lanes",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Environment",
+    "wide",
+    "ds18b20",
+    "ph",
+    "tds",
+    "hc-sr04"
+  ],
+  "palette": {
+    "name": "Hydro Bench",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "tick",
+      "ms": 10000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Hydro Bench",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 10,
+    "key": "hydro",
+    "category": "env",
+    "device": "oled"
+  }
+}
