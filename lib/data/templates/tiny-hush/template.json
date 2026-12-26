@@ -1,0 +1,47 @@
+{
+  "id": "tiny-hush",
+  "name": "Hush Meter",
+  "tagline": "A library-quiet dial for open offices.",
+  "description": "A library-quiet dial for open offices. Radial sound bars bloom with the room's dB, the centre keeps a rolling focus score, and the rim blushes when chatter crosses the line.",
+  "archetype": "bars",
+  "device": "esp32-240",
+  "tags": [
+    "Business & Ops",
+    "round",
+    "inmp441",
+    "scd40"
+  ],
+  "palette": {
+    "name": "Hush Meter",
+    "colors": {
+      "bg": "#0B100E",
+      "panel": "#141C18",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "bloom",
+      "ms": 3200,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Hush Meter",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 6,
+    "key": "hush",
+    "category": "biz",
+    "device": "round"
+  }
+}

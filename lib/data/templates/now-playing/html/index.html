@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Now playing</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen">
+  <main class="screen" data-ds-device="esp32-466">
+    <div class="safe">
+      <header class="screen-bar">
+        <span class="brand">Playing</span>
+        <span class="bar-dot" aria-hidden="true">·</span>
+        <span class="pill">bluetooth</span>
+      </header>
+
+      <section class="player" id="main" aria-label="Now playing">
+        <div class="disc" aria-hidden="true"></div>
+        <p class="track">Neon Dunes</p>
+        <p class="artist">Sal7one · Night Drive</p>
+
+        <div class="progress" aria-hidden="true">
+          <div class="bar"><i></i></div>
+          <div class="times"><span>3:41</span><span>-1:39</span></div>
+        </div>
+
+        <div class="transport">
+          <button type="button" aria-label="Previous track"><svg class="sprite"><use href="../sprites/icons.svg#prev"/></svg></button>
+          <button type="button" class="play" id="play" aria-label="Play/pause"><svg class="sprite"><use href="../sprites/icons.svg#pause"/></svg></button>
+          <button type="button" aria-label="Next track"><svg class="sprite"><use href="../sprites/icons.svg#next"/></svg></button>
+          <button type="button" aria-label="Like"><svg class="sprite"><use href="../sprites/icons.svg#heart"/></svg></button>
+        </div>
+      </section>
+
+      <footer class="screen-foot">78% · 2m 40s left</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

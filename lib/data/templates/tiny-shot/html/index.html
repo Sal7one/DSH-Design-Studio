@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shot Dial</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen is-round">
+  <main class="screen" data-ds-device="esp32-240" data-concept="shot">
+    <div class="safe">
+      <header class="screen-bar"><span class="brand">SHOT 07 · 1:2</span></header>
+      <section class="face" id="main">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="88" />
+          
+          <circle class="ghost" cx="100" cy="100" r="88" stroke-dasharray="398 553" />
+          
+          <circle class="value" cx="100" cy="100" r="88" stroke-dasharray="376 553" />
+        </svg>
+        <div class="centre">
+          <span class="hero">18.2<span class="unit">g</span></span>
+          <span class="sub">0:27</span>
+          <span class="note">1.4 G/S</span>
+        </div>
+      </div>
+      <div class="chips"><span class="chip"><b>36.0 g</b><span>TARGET</span></span><span class="chip"><b>1.4 g/s</b><span>RATE</span></span></div>
+      </section>
+      <footer class="screen-foot">sample data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

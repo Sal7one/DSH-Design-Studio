@@ -1,0 +1,48 @@
+{
+  "id": "tiny-dose",
+  "name": "Dose Dial",
+  "tagline": "A medication cap companion: the ring is the countdown to the next dose, one big word says TAKE or WAIT, and lifting…",
+  "description": "A medication cap companion: the ring is the countdown to the next dose, one big word says TAKE or WAIT, and lifting the lid flips it to a satisfying taken-check.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Home & Health",
+    "round",
+    "a3144",
+    "mpu6050",
+    "ds3231"
+  ],
+  "palette": {
+    "name": "Dose Dial",
+    "colors": {
+      "bg": "#0C110F",
+      "panel": "#17211C",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "breathe",
+      "ms": 8000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Dose Dial",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 13,
+    "key": "dose",
+    "category": "home",
+    "device": "round"
+  }
+}

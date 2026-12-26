@@ -1,0 +1,41 @@
+{
+  "id": "clock-riyadh",
+  "name": "Clock · Riyadh",
+  "tagline": "Big tabs-free numerals, Arabic greeting, timer chips.",
+  "description": "A round clock face with an Arabic-first greeting line, tabular numerals, and two one-tap timers. The bilingual greeting toggles LTR/RTL in place, so the template shows how to lay out Arabic on a round panel instead of translating an LTR frame.",
+  "archetype": "clock",
+  "device": "esp32-466",
+  "tags": [
+    "clock",
+    "time",
+    "arabic",
+    "rtl",
+    "timers"
+  ],
+  "palette": {
+    "name": "Ice",
+    "colors": {
+      "bg": "#000000",
+      "panel": "#122A33",
+      "accent": "#8FD8FF",
+      "text": "#ECEEF4",
+      "muted": "#7E96A0"
+    }
+  },
+  "sprites": true,
+  "pages": [
+    {
+      "id": "index",
+      "name": "Clock",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "motion": [
+    {
+      "name": "tick",
+      "ms": 4000,
+      "iterations": "infinite"
+    }
+  ]
+}

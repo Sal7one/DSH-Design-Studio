@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Park Right</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen is-round">
+  <main class="screen" data-ds-device="esp32-240" data-concept="park">
+    <div class="safe">
+      <header class="screen-bar"><span class="brand">PARK RIGHT · VL53L1X</span></header>
+      <section class="face" id="main">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="88" />
+          
+          
+          
+          <circle class="value" cx="100" cy="100" r="88" stroke-dasharray="321 553" />
+        </svg>
+        <div class="centre">
+          <span class="hero">42<span class="unit">cm</span></span>
+          <span class="sub">STOP</span>
+          <span class="note">CALIBRATED</span>
+        </div>
+      </div>
+      <div class="chips"><span class="chip"><b>200 → 0 cm</b><span>RING</span></span><span class="chip"><b>STOP</b><span>STATE</span></span></div>
+      </section>
+      <footer class="screen-foot">sample data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

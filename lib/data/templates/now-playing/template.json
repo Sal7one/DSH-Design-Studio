@@ -1,0 +1,41 @@
+{
+  "id": "now-playing",
+  "name": "Now playing",
+  "tagline": "A vinyl disc, one track, four transport buttons.",
+  "description": "A media screen for a round panel: a layered disc instead of album art, the track and artist, a progress line and a transport row driven by the sprite sheet. Fits a Bluetooth speaker, a car head unit or a desk player.",
+  "archetype": "media",
+  "device": "esp32-466",
+  "tags": [
+    "media",
+    "player",
+    "music",
+    "transport",
+    "sprite"
+  ],
+  "palette": {
+    "name": "Coral",
+    "colors": {
+      "bg": "#000000",
+      "panel": "#2A1A18",
+      "accent": "#FF8A5B",
+      "text": "#ECEEF4",
+      "muted": "#A08A86"
+    }
+  },
+  "sprites": true,
+  "pages": [
+    {
+      "id": "index",
+      "name": "Now playing",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "motion": [
+    {
+      "name": "spin",
+      "ms": 24000,
+      "iterations": "infinite"
+    }
+  ]
+}

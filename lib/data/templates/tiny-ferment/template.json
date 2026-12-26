@@ -1,0 +1,48 @@
+{
+  "id": "tiny-ferment",
+  "name": "Ferment Deck",
+  "tagline": "A brewery bench dashboard: temperature and pH trend in stacked lanes, a CO₂ bubble column counts the ferment's…",
+  "description": "A brewery bench dashboard: temperature and pH trend in stacked lanes, a CO₂ bubble column counts the ferment's heartbeat, and a phase strip says exactly which day you're in.",
+  "archetype": "lanes",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Business & Ops",
+    "wide",
+    "ds18b20",
+    "ph",
+    "scd41"
+  ],
+  "palette": {
+    "name": "Ferment Deck",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "bubbles",
+      "ms": 4000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Ferment Deck",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 7,
+    "key": "ferment",
+    "category": "biz",
+    "device": "oled"
+  }
+}

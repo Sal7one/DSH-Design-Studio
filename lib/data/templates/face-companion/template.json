@@ -1,0 +1,46 @@
+{
+  "id": "face-companion",
+  "name": "Face companion",
+  "tagline": "Two amber eyes, four moods, tap and hold.",
+  "description": "The character screen for a round 466 panel: a calm face that blinks, a mood chip, and the two touch affordances the hardware actually has. Good first screen for a desk companion, a pet project or a watch face.",
+  "archetype": "character",
+  "device": "esp32-466",
+  "tags": [
+    "face",
+    "eyes",
+    "mood",
+    "character",
+    "sprite"
+  ],
+  "palette": {
+    "name": "Neo amber",
+    "colors": {
+      "bg": "#000000",
+      "panel": "#172E34",
+      "accent": "#FFBE24",
+      "text": "#ECEEF4",
+      "muted": "#8A98A0"
+    }
+  },
+  "sprites": true,
+  "pages": [
+    {
+      "id": "index",
+      "name": "Face",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "motion": [
+    {
+      "name": "breathe",
+      "ms": 6400,
+      "iterations": "infinite"
+    },
+    {
+      "name": "blink",
+      "ms": 9000,
+      "iterations": "infinite"
+    }
+  ]
+}

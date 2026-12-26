@@ -1,0 +1,25 @@
+/* Shot Dial — 240 x 240 round concept (TINYDECK 3). */
+
+.screen { border-radius: var(--screen-radius, 50%); }
+.safe { padding: 34px 12px 20px; }
+.is-wide .safe { padding: 2px 6px; width: 100%; height: 100%; }
+.is-wide .face { width: 100%; height: 100%; }
+.screen-bar { justify-content: center; }
+
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.dial { position: relative; width: 138px; height: 138px; }
+.dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial .track { fill: none; stroke: var(--border); stroke-width: 10; }
+.dial .ghost { fill: none; stroke: var(--second); stroke-width: 2; stroke-dasharray: 3 5; opacity: .5; }
+.dial .band { fill: none; stroke: var(--accent); stroke-width: 10; opacity: .18; }
+.dial .value { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 35%, transparent)); }
+.dial .ticks { fill: none; stroke: var(--dim); stroke-width: 3; }
+.centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
+.hero { font: 300 30px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); }
+.hero .unit { font-size: 14px; color: var(--muted); margin-left: 2px; }
+.sub { font: 600 8px/1.3 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.note { font: 500 9px/1.3 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; gap: 6px; margin-top: 2px; }
+.chip { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 58px; padding: 4px 7px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 80%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+.chip b { font: 600 11px/1 var(--font-mono); color: var(--text); }
+.chip span { font: 500 7px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }

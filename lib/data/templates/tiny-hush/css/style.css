@@ -1,0 +1,20 @@
+/* Hush Meter — 240 x 240 round concept (TINYDECK 6). */
+
+.screen { border-radius: var(--screen-radius, 50%); }
+.safe { padding: 34px 12px 20px; }
+.is-wide .safe { padding: 2px 6px; width: 100%; height: 100%; }
+.is-wide .face { width: 100%; height: 100%; }
+.screen-bar { justify-content: center; }
+
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.bars { position: relative; width: 150px; height: 150px; }
+.bars svg { width: 100%; height: 100%; }
+.bars .bar { stroke-linecap: round; stroke: var(--accent); }
+.bars .bar.hot { stroke: var(--second); }
+.bars .contract { fill: none; stroke: var(--second); stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .5; }
+.centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.hero { font: 300 30px/1 var(--font-display); }
+.sub { font: 600 8px/1.3 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.note { font: 500 8px/1.3 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+@keyframes bloom { 0%, 100% { transform: scaleY(.62); } 50% { transform: scaleY(1); } }
+.bars svg { transform-origin: center; }

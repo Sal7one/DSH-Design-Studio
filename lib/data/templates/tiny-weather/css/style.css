@@ -1,0 +1,19 @@
+/* Weather Orb — 240 x 240 round concept (TINYDECK 1). */
+
+.screen { border-radius: var(--screen-radius, 50%); }
+.safe { padding: 34px 12px 20px; }
+.is-wide .safe { padding: 2px 6px; width: 100%; height: 100%; }
+.is-wide .face { width: 100%; height: 100%; }
+.screen-bar { justify-content: center; }
+
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.halo { position: relative; width: 150px; height: 150px; }
+.halo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.halo .rim { fill: none; stroke-width: 9; stroke-linecap: round; }
+.halo .inner { fill: none; stroke: var(--border); stroke-width: 1; }
+.halo .rain { fill: none; stroke: var(--accent); stroke-width: 3; opacity: .8; stroke-linecap: round; }
+.centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hero { font: 300 32px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.hero .unit { font-size: 16px; color: var(--muted); }
+.sub { font: 600 8px/1.3 var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.note { font: 600 9px/1.3 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }

@@ -1,0 +1,48 @@
+{
+  "id": "tiny-park",
+  "name": "Park Right",
+  "tagline": "A garage parking dial: the ring closes in as the bumper approaches, colour steps green → amber → red, and one…",
+  "description": "A garage parking dial: the ring closes in as the bumper approaches, colour steps green → amber → red, and one enormous STOP lands exactly at your perfect spot.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Home & Health",
+    "round",
+    "vl53l1x",
+    "hc-sr04",
+    "cal"
+  ],
+  "palette": {
+    "name": "Park Right",
+    "colors": {
+      "bg": "#0C110F",
+      "panel": "#17211C",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "stop",
+      "ms": 3600,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Park Right",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 20,
+    "key": "park",
+    "category": "home",
+    "device": "round"
+  }
+}

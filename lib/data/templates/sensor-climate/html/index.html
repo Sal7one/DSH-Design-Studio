@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sensor climate</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen">
+  <main class="screen" data-ds-device="esp32-466" data-unit="c">
+    <div class="safe">
+      <header class="screen-bar">
+        <span class="brand">Climate</span>
+        <span class="bar-dot" aria-hidden="true">·</span>
+        <button class="pill" id="unit" type="button">°C</button>
+      </header>
+
+      <section id="main" aria-label="Climate readings">
+        <div class="gauges">
+          <figure class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="track" cx="60" cy="60" r="52"/>
+              <circle class="value" cx="60" cy="60" r="52" stroke-dasharray="222 327"/>
+            </svg>
+            <figcaption>
+              <svg class="sprite sm"><use href="../sprites/icons.svg#thermometer"/></svg>
+              <b><span id="temp">24.6</span>°</b>
+              <small>inside</small>
+            </figcaption>
+          </figure>
+
+          <figure class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="track" cx="60" cy="60" r="52"/>
+              <circle class="value" cx="60" cy="60" r="52" stroke-dasharray="190 327"/>
+            </svg>
+            <figcaption>
+              <svg class="sprite sm"><use href="../sprites/icons.svg#droplet"/></svg>
+              <b><span id="humidity">58</span>°</b>
+              <small>humidity</small>
+            </figcaption>
+          </figure>
+        </div>
+
+        <ul class="metrics">
+          <li><svg class="sprite sm"><use href="../sprites/icons.svg#battery"/></svg><b>3.94 V</b><span>power</span></li>
+          <li><svg class="sprite sm"><use href="../sprites/icons.svg#pulse"/></svg><b>still</b><span>motion</span></li>
+          <li><svg class="sprite sm"><use href="../sprites/icons.svg#mic"/></svg><b>0.012</b><span>mic</span></li>
+        </ul>
+      </section>
+
+      <footer class="screen-foot">sample reading · demo data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

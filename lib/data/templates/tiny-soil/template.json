@@ -1,0 +1,53 @@
+{
+  "id": "tiny-soil",
+  "name": "Root Room",
+  "tagline": "A plant's vital-signs dial: moisture as a filling ring, root-zone temperature on an inner gauge, and a…",
+  "description": "A plant's vital-signs dial: moisture as a filling ring, root-zone temperature on an inner gauge, and a plain-language verdict — ‘happy’, ‘thirsty soon’, ‘water now’.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Environment",
+    "round",
+    "capacitive",
+    "ds18b20",
+    "sht31"
+  ],
+  "palette": {
+    "name": "Root Room",
+    "colors": {
+      "bg": "#0D120B",
+      "panel": "#16200F",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "drain",
+      "ms": 36000,
+      "iterations": "infinite"
+    },
+    {
+      "name": "pulse",
+      "ms": 12000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Root Room",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 2,
+    "key": "soil",
+    "category": "env",
+    "device": "round"
+  }
+}

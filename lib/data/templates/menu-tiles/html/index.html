@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu tiles</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen">
+  <main class="screen" data-ds-device="esp32-466">
+    <div class="safe">
+      <header class="screen-bar">
+        <span class="brand">Settings</span>
+        <span class="bar-dot" aria-hidden="true">·</span>
+        <span class="pill">6 items</span>
+      </header>
+
+      <section class="menu" id="main" aria-label="Settings">
+        <div class="tiles">
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#sun"/></svg>
+            <span class="name">Light</span><span class="value">60%</span>
+          </button>
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#volume"/></svg>
+            <span class="name">Sound</span><span class="value">20%</span>
+          </button>
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#smile"/></svg>
+            <span class="name">Mood</span><span class="value">calm</span>
+          </button>
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#clock"/></svg>
+            <span class="name">Clock</span><span class="value">09:41</span>
+          </button>
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#gear"/></svg>
+            <span class="name">Device</span><span class="value">check</span>
+          </button>
+          <button class="tile" type="button">
+            <svg class="sprite"><use href="../sprites/icons.svg#battery"/></svg>
+            <span class="name">Power</span><span class="value">78%</span>
+          </button>
+        </div>
+
+        <button class="wide" type="button">Back to the face</button>
+      </section>
+
+      <footer class="screen-foot">hold · back</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

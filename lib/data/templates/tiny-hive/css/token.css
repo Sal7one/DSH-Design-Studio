@@ -1,0 +1,22 @@
+/* Hive Scale — 256 x 64 wide panel.
+   Palette taken from the deck's concept card. */
+:root {
+  color-scheme: dark;
+  --screen: 256px;
+  --screen-h: 64px;
+  --screen-radius: 8px;
+  --safe: 4px;
+  --lift: #0A1210;
+  --panel: #0A1210;
+  --border: #1F2D27;
+  --text: #E9F2EC;
+  --muted: #9DB4A8;
+  --dim: #6E8378;
+  --accent: #D9FFE9;
+  --second: #9FE8C5;
+  --alert: #FF5C5C;
+  --bg: #04070A;
+  --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+}

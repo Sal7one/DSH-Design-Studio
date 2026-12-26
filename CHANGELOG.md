@@ -49,6 +49,336 @@ All notable changes to `@sal7one/dsh-design-studio` are documented here.
   is offered only when `DSH_QALENS_CHECKOUT` is configured on the host.
 - Recommend QaLens over Appium in the App target chooser when it is enabled.
 
+## 2.14.0 — 2026-12-26
+
+### DeepSeek Harness 0.3.0-rc.5
+
+- Target the latest published harness line: `engines.dsh` is now
+  `^0.3.0-rc.5` (Node >= 22). The plugin was already loading on 0.3.0-rc.5;
+  the manifest now declares that support instead of excluding it.
+- Fix the design agent for the current `ctx.subagents` contract. Provider
+  discovery uses `getProvider("spawn")` / `getProvider("fork")` because
+  `subagents.list()` was removed in 0.2.1-rc.2, and `startActivation()` now
+  receives the flat `SubagentActivationSpec` (`prompt`, `parent`, `cwd`,
+  `signal`, `maxDepth`, `delivery`) instead of the removed nested `request`
+  object. Previously the Studio reported "no subagent provider registered" or
+  never reached the child agent on DSH 0.3.
+- Replace the removed `--dsw-alias-label-accent` theme token with the current
+  `--dsw-alias-brand-primary` token.
+
+### Works in Standard mode — no Creator mode needed
+
+- The host now registers the bundled `design-studio` and `qalens-integration`
+  skills at runtime through `ctx.skills.register(...)` in the **global** skill
+  layer, with the skill directory as their resource base. Standard, PTC and
+  Creator sessions that mount the normal skill and file tools discover them
+  automatically; no manual profile install or Creator-mode session is required.
+- The `design-studio-routing` system-prompt section now states that the
+  capability is host-level and available in Standard mode, and tells the agent
+  to load the bundled `design-studio` skill before its first design action. The
+  optional QaLens instruction points at the bundled `qalens-integration` skill
+  instead of repository-relative paths.
+- Updated the skill, handbook, README and repository guide to match:
+  full two-row target-aware tabs, panel-only **Templates**, and the runtime
+  skill registration model.
+- Host tests now cover skill registration, frontmatter stripping, the skill
+  resource base, and the mode-neutral routing text.
+
+### New Studio UI — the editorial workbench
+
+- A coherent visual system for the whole plugin: serif display type for titles
+  and design names, a clean sans body, mono metadata, hairline geometry and a
+  palette derived from the host's light/dark `--dsw-*` tokens.
+- Reworked Studio chrome: a compass masthead, a calmer settings/export/delete
+  action row, a single-row new-design composer, a design context bar with the
+  primary Finish & freeze action, and a numbered tab rail.
+- The Preview now has a two-tier workspace: a Canvas bar for the live URL, page
+  and target, and a dedicated tool rail for Select, Reload, viewports, Guides,
+  scale, Assets, Capture, Review and Open. The canvas sits on a subtle
+  drafting-dot stage; fitted frames are centred and no longer cause horizontal
+  overflow.
+- Restyled every secondary surface in the same language: Pages, Styles, History,
+  Assets, Agent, Upload, Review, Template kit, App/QaLens/Android panels,
+  Settings, All designs, selection/freeze/thaw modals and the frozen banner.
+- Replaced emoji controls with one stroke SVG icon set; buttons keep visible text
+  labels, controls gain focus-visible rings, pressed/disabled states and
+  responsive rules for narrow panes (tabs scroll horizontally, tool groups wrap,
+  the Studio grid collapses to one column).
+- Fixed `box-sizing` inside the plugin so padded preview stages and controls no
+  longer push the workspace wider than its host pane; Settings keeps its
+  two-column grid at wide widths.
+- Replaced the emoji/arrow glyphs in the Templates tab with the same icon set
+  and updated the affected UI test finders.
+- Renamed the in-Studio **UseCase** tab to **Templates** to match its heading,
+  and relabelled the kit scope switch as **All packs (N)** so the count is clear.
+- Added accessible names to placeholder-only fields (style search and save
+  fields, the OpenRouter fallback key, the Design Agent message), let narrow
+  tab rails wrap instead of hiding History off-canvas, and made the clean-state
+  Save button a quiet ghost action rather than a washed-out primary.
+- Replaced the **Show all tabs** toggle with a two-row rail that always shows
+  every applicable workflow. The panel-only **Templates** tab now exists only
+  for panel targets (Neo 466 / round 240 / wide 256×64) and is hidden for web,
+  Android and Compose projects; the App view still exists only for app targets.
+  Viewports and tabs follow the design target directly.
+
+## 2.13.0 — 2026-11-15
+
+The kit is a **DSH tab of its own**, and the cards stop breaking.
+
+### Templates is a DSH conversation tab
+
+- The kit registered a second `conversation.view` (`design-studio-templates`,
+  order 21, label **Templates**), so it sits in the DSH tab bar next to
+  **Chat / Trajectory / Design Studio** — not inside a design's workspace.
+- The Design Studio tab bar no longer has a Templates entry or pane; its plan is
+  Preview, Pages, Styles, Assets, History, plus Android/Compose for an app
+  target.
+- Creating a pack from that tab still binds the design to the conversation you
+  are in; `template_create` works from chat as before.
+
+### Card previews fixed
+
+- Cards no longer embed a live iframe. Each card draws a **deterministic
+  mini-screen** from the pack's palette (screen shape, accent ring, palette bars,
+  archetype) — nothing to load, nothing to go black — and **Open screen ↗** opens
+  the real pack at native size in a browser tab.
+- The grid uses `minmax(min(100%, 220px), 1fr)` and collapses to one column
+  below 640px, so a narrow pane cannot clip the second column.
+- The header wraps, and the pane links to the plain `/design-studio/__gallery`
+  page, which still renders the packs live.
+- The plain gallery route no longer reports **0 packs** (it read the template
+  loader's array as `{templates}`).
+
+### UseCase tab layout
+
+- **Use template** failed with `unknown design system: now-playing-182`: the API
+  wrapper resolved the design root for every method carrying a `slug`, creators
+  included. `studio.templates.create` now runs before that wrapper, like
+  `studio.create` and `studio.styles.create`. A route-level regression test
+  creates a design from a pack through the API and was verified to fail without
+  the fix.
+- `.ds-main` only carried `tab-*` classes for preview/pages/app, so `tab-use-case`
+  fell back to the two-column grid: the always-mounted side column (agent, file
+  upload, vision review) took the content area, the gallery was auto-placed into
+  an implicit column, and the library/outline leaked over the cards.
+- `.ds-main` now carries `tab-<activeTab>` for every tab, and `tab-use-case` gets
+  the full-width treatment: single column, library hidden, side column hidden,
+  gallery owning `grid-area: content` via `.ds-templates-col`.
+- Verified with a static grid probe built from the real CSS rules (library +
+  agent + file upload + vision review in the DOM): only the gallery renders.
+
+### Explore the kit without creating a design
+
+- Every card has **Details**: a wide modal that renders the pack's **real screen**
+  at native size (scaled), plus its tagline, description, archetype, panel, pages,
+  motion cycles, deck provenance, palette, tags and the full **prompt pack**.
+- **‹ ›** walk the kit without closing the modal, **←/→ and ↑/↓** do the same from
+  the keyboard (**Esc** closes, and arrow keys typed in the slug field are left
+  alone), **Open screen ↗** opens the pack in a browser tab, and **Use template**
+  (slug field included) creates it from there. The card title opens the same
+  viewer.
+- The preview sits in a **fixed 560 × 430 stage** with only the screen inside it
+  changing size, so stepping between a 466 round pack and a 256 × 64 wide pack no
+  longer reflows (or shakes) the dialog; the info column reserves its scrollbar
+  gutter.
+- No design is created just to look at a pack.
+
+### Secondary workflows out of the default bar
+
+- **Review**, **Agent** and **Upload** are behind **◌ Show all tabs**.
+
+### UseCase tab layout
+
+- Adding a branch to the workspace tab chain was not enough: `.ds-main` is a
+  CSS grid whose columns are declared per tab, and it only carried `tab-*`
+  classes for preview/pages/app. Every other tab relied on ad-hoc per-panel
+  hides, so `tab-use-case` fell back to the 2-column grid: the always-mounted
+  side column (agent, file upload, vision review) claimed the content area, the
+  gallery was auto-placed into an implicit column below it, and the library and
+  outline leaked over the cards.
+- `.ds-main` now carries `tab-<activeTab>` for every tab, and `tab-use-case`
+  gets the full-width treatment: single column, library hidden, side column
+  hidden, gallery owning `grid-area: content` via `.ds-templates-col`.
+- Verified with a static grid probe built from the real CSS rules (library +
+  agent + file upload + vision review in the DOM): only the gallery renders.
+
+## 2.12.0 — 2026-11-14
+
+Three panels, one Screen viewport, and a 20-pack concept deck.
+
+### Panels
+
+- `DEVICES` gained two displays beside the 466 round Neo: **`esp32-240`**
+  (240 × 240 round GC9A01, safe inset 12) and **`pi-oled-256x64`** (256 × 64 wide
+  monochrome SSD1322, safe inset 4, not round).
+- The **Screen** viewport is now adaptive: it renders at the design's panel
+  pixels instead of a fixed 466, with a round clip only for round panels and a
+  rectangular bezel/guide frame for wide ones. `planViewports` classifies it by
+  `device`, not by `round`, so a wide design still gets its one panel viewport.
+- The device scaffold brief, the target selector (Web / Neo 466 / Round 240 /
+  Wide 256×64 / Android / Compose) and `tests` cover all three panels.
+
+### Concept deck import
+
+- New `scripts/import-tinydesk.mjs`: reads a TINYDECK-style deck, parses its
+  `IDEAS` data (no canvas code is copied), maps each concept to a layout family
+  (`ring`, `halo`, `bars`, `glyph`, `lanes`, `rows`, `media`) and writes a full
+  template pack — manifest, HTML, palette, styles, presentation-only JS and a
+  prompt pack carrying the deck's description, layout, motion, cadence, business
+  note and sensor stack.
+- Imported the deck's **20 concepts** as `tiny-*` packs: 14 on the 240 round
+  panel, 6 on the 256 × 64 wide OLED, each at its native resolution.
+- `template.json` keeps `source: {deck, concept, key, category, device}`;
+  `template_list` exposes it with the resolved device object.
+- The Templates tab scopes to the selected design's panel (**This panel** /
+  **All panels**), and cards draw at the pack's own resolution instead of a fixed
+  466 thumbnail.
+- New `tests/templates.test.mjs` validates every pack: manifest identity, page,
+  catalog device, shell/style/token links, panel size in `token.css`, a real
+  prompt, demo-only JS and valid motion cycles.
+
+### Finding the kit
+
+- The **Templates** tab is always present, for every target — hiding it was why
+  the kit could not be found. Its scope buttons default to the selected design's
+  panel.
+- The gallery is grouped by panel with a header (`Neo 466 · 466 × 466 round`,
+  `Round 240`, `Wide 256 × 64`), packs are sorted by name inside each group, and
+  the header states how many packs match the selected design.
+- Cards preview at the pack's own resolution, carry a panel badge, and dim when
+  they are for another display; an empty scope explains itself instead of
+  rendering nothing.
+- New **`GET /design-studio/__gallery`**: a plain, sign-in-free HTML gallery of
+  the whole kit, grouped by panel, with an open-screen and prompt-pack link per
+  card. This is the answer to "where are the templates?" when the Studio UI is
+  not at hand.
+
+## 2.11.0 — 2026-11-15
+
+The App view becomes a **target**, not a tab: a design declares where it is
+verified, and the Studio follows.
+
+### Design targets
+
+- Every design now has one target: `web` (responsive mockup), `device` (a 466
+  panel), `android` (an installed Android app mirrored through Appium) or
+  `compose` (a Compose Desktop app). `list` / `all` / `studio.list` return
+  `target: {kind, device, app}` beside the legacy `device` field.
+- New `target_set` action (and `studio.target.set`): switching target clears the
+  previous one, bumps the design stamp, and returns the resolved target.
+- `android_config_save` now promotes a design to an `android` target on its own —
+  binding an app is what makes it an app design. The App view is that app's
+  screen mirror.
+- `create` accepts `target: "android" | "compose"`, and the New → Target selector
+  offers Web / 466 screen / Android app / Compose app.
+- Designs bound to Appium before this release are still detected (the Appium
+  config is read as the target) instead of silently losing their App view.
+- An explicit target wins over that detection: a design set back to `web` or
+  `device` keeps that target even while an Appium config exists. Deleting a
+  design also deletes its Appium config and frames, so a re-created slug cannot
+  inherit an old Android binding.
+
+### Studio chrome follows the target
+
+- The **App view is no longer a permanent tab**: it exists only for an `android`
+  or `compose` target, labelled **Android** or **Compose**, and shows that app's
+  screen mirror. A web design has no App view; a panel design has none either.
+- The workspace bar now carries the target itself: a **Target** selector (Web /
+  466 screen / Android app / Compose app) plus a chip naming the current target
+  and its detail (panel size, app package, or "responsive"). Changing the target
+  opens the view it means: the mirror for an app, Screen for a panel, Preview for web.
+- The panel template kit stays device-only; the panel viewport stays device-only;
+  a hidden tab still falls back to Preview.
+
+## 2.10.0 — 2026-11-15
+
+Smart, optional Studio chrome, and animation cycles marked on the round panel.
+
+### Smart, optional tabs and viewports
+
+- The workspace tab bar and the viewport list now follow the selected design's
+  target. A 466 panel design hides the **App** tab (there is no Compose/Android
+  target to drive on firmware) and the Desktop/Tablet/Mobile viewports; a web
+  design hides the panel **Screen** viewport and the **Templates** tab, because
+  the shipped kit is panel packs.
+- Nothing is lost: **◌ Show all tabs** (retained per conversation) reveals the
+  full set, and config `smartTabs: false` turns the filter off for every design.
+  The button shows how many tabs are hidden for the current target.
+- A stored tab that becomes hidden (web design → panel design while App is open)
+  falls back to Preview instead of rendering an empty workspace.
+- New pure modules `lib/client/src/tabs.js` (plan/resolve/viewports) with tests.
+
+### Motion cycles for the round panel
+
+- Preview reads the same-origin frame with `document.getAnimations()` and shows a
+  **◍ Motion** strip above the preview for the round viewport: every distinct
+  cycle as `name 9s loop`, click a cycle to pause/resume it, **Pause all** freezes
+  them on one frame for placement and contrast review. A screen with no
+  animation says so honestly.
+- New `lib/client/src/motion.js` (cycle formatting, dedupe, pause/toggle) with
+  tests, verified against a real headless Edge (`blink 9000ms ∞`, `breathe 6400ms ∞`).
+- Template manifests declare `motion` cycles (`{name, ms, iterations, loops}`),
+  `template_list` exposes them, and the gallery shows each pack's cycles or
+  "static — no animation".
+- Device scaffold briefs gain a **Motion cycles** instruction; all five prompt
+  packs now document their cycles, or say "none by design" for the static ones.
+
+## 2.9.0 — 2026-11-14
+
+Small-screen (ESP32) design target, plus a shipped template kit.
+
+### Template kit
+
+- Five starter packs under `lib/data/templates/`, each a finished 466 × 466
+  screen with a palette, a sprite sheet and a prompt pack: `face-companion`,
+  `clock-riyadh` (Arabic/RTL), `sensor-climate` (ring gauges), `now-playing`
+  (CSS vinyl disc) and `menu-tiles` (2 × 3 settings grid).
+- **Templates** tab in the Studio: live previews of every pack, palette swatches,
+  tags, a slug field, **Use template** and a **Prompt pack** modal with copy.
+- `design_studio` actions `template_list`, `template_get`, `template_create`
+  (and `studio.templates.*` for the UI). A pack create installs its files,
+  shared `css/screen.css`, the sprite sheet and its prompt as
+  `design_prompts_forcoders.md`, records `template` on the design, and opens the
+  Screen viewport.
+- Shared **sprite system**: one `sprites/icons.svg` per design, referenced by URL
+  fragment, sized by `.sprite` classes, coloured by `currentColor`, documented
+  with its LVGL export path in `sprites/README.md`.
+- Read-only `/design-studio/__templates/<id>/…` route serves the packs for the
+  gallery; `_shared/` fills in a missing shell or sheet.
+- Adding a pack is a folder plus `template.json` — no code change.
+
+### Screen viewport
+
+- New **Screen** preview viewport: the panel's own pixel grid (466 × 466),
+  rendered 1:1 inside a round bezel instead of a scaled desktop iframe. The
+  badge reports the panel size, the round glass and the current zoom.
+- **Guides** toggle over the screen preview: the round-safe circle (20px inset)
+  plus a 16px panel grid, so placement is judged against the glass and the
+  pixel grid the firmware actually draws on.
+- A design created for a device opens in the Screen viewport automatically;
+  switching designs moves the viewport with them. `1:1` and `Fit` behave as
+  before, and a web design can still be inspected in the Screen viewport manually.
+- **New → Target** selector in the Studio creates either a responsive web design
+  or a 466 × 466 round screen design.
+
+### Device scaffold and catalog
+
+- `create` / `style_create` accept `device: "esp32-466"` (Waveshare
+  ESP32-S3-Touch-AMOLED-1.75). The scaffold is born at panel size with the board
+  palette (black background, amber `#FFBE24`, panel `#172E34`, text `#ECEEF4`),
+  a round `.screen` canvas, a `.safe` content circle, 44px touch targets, and a
+  `design_prompts_forcoders.md` brief carrying the hard panel constraints: round
+  glass clipping, no scrolling, no hover, Montserrat 20/48 type reality, AMOLED
+  contrast rules and the Arabic/RTL case.
+- `list` / `all` / `studio.list` expose each design's `device` so the Studio and
+  every agent can see the target.
+- A new page inside a device design is scaffolded as another panel screen
+  (fixed canvas, `.safe` wrapper, no web masthead) instead of a web page.
+- `snapshot` captures a device design at 466 × 466 (panel pixels) instead of the
+  configured web capture size.
+- The injected routing section, the `design_studio` tool description and the repo
+  skill now route "design a screen for the board" briefs to a device design.
+
 ## 2.8.0 — 2026-10-31
 
 Android app targets through Appium, plus the optional Compose Desktop target.

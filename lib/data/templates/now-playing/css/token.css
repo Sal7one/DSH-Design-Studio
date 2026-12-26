@@ -1,0 +1,22 @@
+/* Coral — warm enough for music, still readable on OLED black. */
+:root {
+  color-scheme: dark;
+  --screen: 466px;
+  --screen-h: 466px;
+  --safe: 20px;
+  --lift: #170d0a;
+  --panel: #2A1A18;
+  --panel2: #35201D;
+  --border: #4A2B26;
+  --text: #ECEEF4;
+  --muted: #A08A86;
+  --accent: #FF8A5B;
+  --accent-dim: #D4653B;
+  --ok: #34C77B;
+  --warn: #F2B64D;
+  --err: #EF5A6D;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 999px;
+}

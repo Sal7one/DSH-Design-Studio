@@ -1,0 +1,47 @@
+{
+  "id": "tiny-power",
+  "name": "Power Peek",
+  "tagline": "The household meter, honest and instant: live watts sweep the arc, a small ticker converts it to money per hour…",
+  "description": "The household meter, honest and instant: live watts sweep the arc, a small ticker converts it to money per hour, and the day's budget closes in from the rim.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Home & Health",
+    "round",
+    "sct-013",
+    "zmpt101b"
+  ],
+  "palette": {
+    "name": "Power Peek",
+    "colors": {
+      "bg": "#0A120F",
+      "panel": "#15211B",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "needle",
+      "ms": 3000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Power Peek",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 9,
+    "key": "power",
+    "category": "home",
+    "device": "round"
+  }
+}

@@ -1,0 +1,22 @@
+/* Ice — a cool clock palette that still reads on the black panel. */
+:root {
+  color-scheme: dark;
+  --screen: 466px;
+  --screen-h: 466px;
+  --safe: 20px;
+  --lift: #0a1620;
+  --panel: #122A33;
+  --panel2: #183642;
+  --border: #24505C;
+  --text: #ECEEF4;
+  --muted: #7E96A0;
+  --accent: #8FD8FF;
+  --accent-dim: #5FB6DE;
+  --ok: #34C77B;
+  --warn: #F2B64D;
+  --err: #EF5A6D;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 999px;
+}

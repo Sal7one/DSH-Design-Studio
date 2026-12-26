@@ -1,0 +1,48 @@
+{
+  "id": "tiny-league",
+  "name": "League Board",
+  "tagline": "The office foosball or darts league, official: an RFID badge tap logs a match, the OLED runs a live leaderboard…",
+  "description": "The office foosball or darts league, official: an RFID badge tap logs a match, the OLED runs a live leaderboard with streaks, and a ticker talks gentle trash.",
+  "archetype": "rows",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Fun & Ambient",
+    "wide",
+    "rc522",
+    "arcade",
+    "pir"
+  ],
+  "palette": {
+    "name": "League Board",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "ticker",
+      "ms": 18000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "League Board",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 18,
+    "key": "league",
+    "category": "fun",
+    "device": "oled"
+  }
+}

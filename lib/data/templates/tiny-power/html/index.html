@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Peek</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen is-round">
+  <main class="screen" data-ds-device="esp32-240" data-concept="power">
+    <div class="safe">
+      <header class="screen-bar"><span class="brand">HOUSE · NOW</span></header>
+      <section class="face" id="main">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="88" />
+          
+          <circle class="ghost" cx="100" cy="100" r="88" stroke-dasharray="409 553" />
+          
+          <circle class="value" cx="100" cy="100" r="88" stroke-dasharray="343 553" />
+        </svg>
+        <div class="centre">
+          <span class="hero">1.24<span class="unit">kW</span></span>
+          <span class="sub">€0.31/h</span>
+          <span class="note">BUDGET 62% LEFT</span>
+        </div>
+      </div>
+      <div class="chips"><span class="chip"><b>3.1 kW</b><span>PEAK</span></span><span class="chip"><b>8.4 kWh</b><span>TODAY</span></span></div>
+      </section>
+      <footer class="screen-foot">sample data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

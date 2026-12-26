@@ -1,0 +1,47 @@
+{
+  "id": "tiny-shot",
+  "name": "Shot Dial",
+  "tagline": "A barista's stopwatch with taste.",
+  "description": "A barista's stopwatch with taste. Live shot weight fills the ring against a ghost of the target curve; the centre ticks grams and seconds in big, glove-readable digits.",
+  "archetype": "ring",
+  "device": "esp32-240",
+  "tags": [
+    "Business & Ops",
+    "round",
+    "hx711",
+    "max31855"
+  ],
+  "palette": {
+    "name": "Shot Dial",
+    "colors": {
+      "bg": "#140D08",
+      "panel": "#241810",
+      "accent": "#FFB020",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "fill",
+      "ms": 26000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Shot Dial",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 3,
+    "key": "shot",
+    "category": "biz",
+    "device": "round"
+  }
+}

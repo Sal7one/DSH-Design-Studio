@@ -1,6 +1,6 @@
 ---
 name: design-studio
-description: Build, edit, preview, style, snapshot, and review Design Studio UI mockups through the design_studio tool. Use for landing pages, dashboards, app screens, style exploration, selected-element edits, and visual reviews. Mockups only — no app or game logic.
+description: Build, edit, preview, style, snapshot, and review Design Studio UI mockups through the design_studio tool. Use for landing pages, dashboards, app screens, small-screen/device panels (466x466 round AMOLED, ESP32-S3), style exploration, selected-element edits, and visual reviews. Mockups only — no app or game logic.
 ---
 
 # Design Studio
@@ -8,6 +8,10 @@ description: Build, edit, preview, style, snapshot, and review Design Studio UI 
 Use this skill when a request is a design brief or a change to a Design Studio
 mockup. Read [the handbook](../../docs/design-studio-handbook.md) for the full
 reference; this skill is the working procedure.
+
+The plugin registers this skill and the Design Studio routing context globally:
+it is available in Standard mode (and other modes with the normal file and
+skill tools). Creator mode is **not** required for design work.
 
 For an explicitly requested Android QaLens integration, use the separate
 [QaLens integration skill](../qalens-integration/SKILL.md). QaLens is off by
@@ -44,6 +48,54 @@ Never invent file contents or claim a design exists without checking.
 ```text
 design_studio action=create slug=<slug>
 ```
+
+**Prefer a template when one fits.** **25 packs** ship with the plugin across
+three panels: 5 hand-built (face, clock, sensor climate, now-playing, menu tiles)
+on the 466 round Neo, and 20 imported micro-display concepts (`tiny-*`) at
+240 round and 256 × 64 wide — weather, air, soil, power, cold chain, hive scale,
+moon compass, desk coach, media players and more, each with its sensor stack and
+palette. Every pack is a finished screen with a palette, a sprite sheet and a
+prompt pack:
+
+```text
+design_studio action=template_list
+design_studio action=template_create slug=<slug> template=<id>
+design_studio action=template_get template=<id>     # full pack incl. prompt.md
+```
+
+A template create installs the pack at **its own panel size**, its prompt becomes
+`design_prompts_forcoders.md`, and the Studio opens the Screen viewport. The
+**Templates** tab is panel-only: it appears for device targets (Neo 466 / round
+240 / wide 256×64) and is hidden for web, Android and Compose projects. It
+groups packs by panel and defaults to the selected design's panel. Then
+adjust the copy, the palette tokens and the sprite usage — do not rebuild the
+screen from scratch. Match the pack's `device` to the design you are making (the
+gallery's **This panel** filter does it); a mismatched pack is dimmed. If no pack
+fits, create blank with `device=esp32-466` (or `esp32-240` / `pi-oled-256x64`).
+
+For a physical **small screen** (the Neo board's 466 × 466 round AMOLED, or any
+panel in `lib/host/constants.js`), create it as a device design:
+
+```text
+design_studio action=create slug=<slug> device=esp32-466
+```
+
+A device design is not a web page. Its scaffold is born at panel size with the
+board palette, a round `.screen` canvas and a `.safe` content circle, its brief
+(`design_prompts_forcoders.md`) carries the hardware limits, and the Studio opens
+it in the **Screen** viewport. Respect those limits:
+
+- Design at exactly 466 × 466; there are no responsive breakpoints. Never judge a
+  panel design at the Desktop viewport.
+- Keep labels and controls inside `.safe` (20px inset circle) — the round glass
+  physically clips the corners.
+- No scrolling and no hover. One screenful; touch targets ≥ 44 px.
+- Type: body 12–16px, headings 20–30px, big numerals 40–56px; the firmware draws
+  Montserrat 20/48, so do not depend on weights the panel cannot render.
+- Use the device palette tokens (`--bg` black, `--accent` #FFBE24 amber,
+  `--panel` #172E34, `--text` #ECEEF4) instead of inventing colors.
+- Arabic copy needs the RTL layout, not a translated LTR frame.
+- `snapshot` captures the design at 466 × 466, which is the honest review image.
 
 Then write:
 
@@ -102,6 +154,44 @@ substitute a plain-chat question while it is available. Skip the gate when the
 operator already approved or asked to implement. If the question tool is
 unavailable, use a short numbered question with the same choices.
 
+## The target decides the Studio
+
+Every design has one target: **web**, **device** (a 466 panel), **android** (the
+installed app, mirrored through Appium) or **compose** (a Compose Desktop app).
+
+- `target_set slug=<slug> target=web|device|android|compose` switches it; switching
+  clears the previous target. `list` / `all` report `target: {kind, device, app}`.
+- The App view is **not a permanent tab**: it exists only for an `android` or
+  `compose` target, is labelled **Android** / **Compose**, and *is* that app's
+  screen mirror (live screenshot and tree, tap/select, capture to assets/history).
+- Binding an app through `android_config_save` promotes the design to an `android`
+  target automatically — do not ask the operator to "switch to the App tab".
+- Panel-only: the Screen viewport and the **Templates** kit. Web and app targets
+  get the responsive viewports and never show Templates. Every applicable tab is
+  visible at once in a two-row rail; there is no Show-all/smartTabs override.
+- A hidden tab falls back to Preview, so retargeting never strands the workspace.
+
+## Motion cycles (round panels)
+
+- A round screen is reviewed over its loop. Keep every animation in the design's
+  brief under `## Motion cycles` (name, cycle, loops?).
+- The Preview marks what it finds: `◍ Motion · blink 9s loop · breathe 6.4s loop`.
+  Click a cycle to pause it; **Pause all** freezes one frame.
+- Two or three slow cycles is a character; a pulse per value is noise. If a cycle
+  cannot be explained in one line of the brief, remove it.
+
+## Sprites and templates
+
+- A screen's icons come from one sheet: `sprites/icons.svg`, referenced as
+  `<svg class="sprite"><use href="../sprites/icons.svg#name"/></svg>`.
+- Sizes: `.sm` 16, default 20, `.lg` 28, `.xl` 40. Colour is `currentColor`.
+- Keep symbols monochrome and on a 24 × 24 grid; add new ones to the sheet and
+  name them in the brief.
+- LVGL has no SVG renderer: the sheet is the design source; export the symbols
+  you use as PNG/LVGL images instead of shipping the SVG.
+- A template pack lives at `lib/data/templates/<id>/` (manifest + html + css +
+  js + prompt). Adding one is a folder plus `template.json`; no code change.
+
 ## Pages
 
 - `page_list` shows the design's business pages; the first page is `index` at
@@ -157,6 +247,8 @@ unavailable, use a short numbered question with the same choices.
 Before declaring done:
 
 - Desktop/tablet/mobile layouts hold; no horizontal overflow.
+- For a device design: the Screen viewport holds with Guides on (nothing
+  important outside the safe circle), and the brief's panel constraints are met.
 - Focus states are visible; buttons/links are real elements.
 - Body/muted contrast is readable.
 - Reduced motion is respected.

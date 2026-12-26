@@ -1,0 +1,48 @@
+{
+  "id": "tiny-hive",
+  "name": "Hive Scale",
+  "tagline": "A beehive's quiet accountant: weight climbs with the nectar flow, brood heat holds its band, and a listening mic…",
+  "description": "A beehive's quiet accountant: weight climbs with the nectar flow, brood heat holds its band, and a listening mic flags the swarm hum before the bees leave.",
+  "archetype": "lanes",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Environment",
+    "wide",
+    "hx711",
+    "sht31",
+    "inmp441"
+  ],
+  "palette": {
+    "name": "Hive Scale",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "dawn",
+      "ms": 12000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Hive Scale",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 11,
+    "key": "hive",
+    "category": "env",
+    "device": "oled"
+  }
+}

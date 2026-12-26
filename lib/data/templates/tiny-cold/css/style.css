@@ -1,0 +1,29 @@
+/* Cold Chain Sentinel — 256 x 64 wide concept (TINYDECK 5). */
+
+.screen { border-radius: var(--screen-radius, 50%); }
+.safe { padding: 34px 12px 20px; }
+.is-wide .safe { padding: 2px 6px; width: 100%; height: 100%; }
+.is-wide .face { width: 100%; height: 100%; }
+.screen-bar { justify-content: center; }
+
+.screen { padding: 0; }
+.strip { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 1px 3px; box-sizing: border-box; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.meta { font: 600 7px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.lanes { display: flex; gap: 14px; align-items: flex-end; }
+.lane { display: flex; flex-direction: column; gap: 1px; }
+.lane b { font: 400 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.lane b span { font-size: 9px; color: var(--muted); margin-left: 1px; }
+.lane em { font: 600 6px/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; font-style: normal; color: var(--muted); }
+.lane u { font: 600 7px/1 var(--font-mono); text-decoration: none; color: var(--accent); }
+.spark { flex: 1 1 auto; min-width: 56px; height: 19px; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+.spark .band { stroke: var(--dim); stroke-width: .6; stroke-dasharray: 2 2; opacity: .6; }
+.block { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.block .gauge { width: 5px; height: 30px; border-radius: 3px; background: var(--border); position: relative; overflow: hidden; }
+.block .gauge i { position: absolute; bottom: 0; left: 0; right: 0; background: var(--accent); }
+.bottom { font: 500 6.5px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bubbles { display: flex; gap: 3px; align-items: flex-end; height: 22px; }
+.bubbles i { width: 3px; border-radius: 2px; background: var(--accent); opacity: .7; }
+@keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-40%); } }
+.spark { animation: scroll 60s linear infinite; }

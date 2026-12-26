@@ -225,19 +225,25 @@ test('studio workspace renders its library, tabs and default preview tab', async
     files: [{ path: 'assets/images/x.png', size: 120 }],
   }
   const makeReact = (overrides) => {
+    // Indexed by the order of useState/useRetainedState calls in StudioView.
     const seeds = [
-      [demo], 'demo', null, 'index', false, '', '', false, '', '', 0, '', '', '',
-      null, null, null, '', [], false, '', false, null, 'preview', 'desktop', false,
-      'design', 'design', null, null, null, false, false, '', '', false, [], false, [], false,
-      '', '', null, false, null, 0,
+      [demo], 'demo', null, 'index', false, '', '', false, // 0-7
+      '', '', '', 0, '', '', '', // 8-14 newSlug, newDevice, zipPath, tick, busy, log, err
+      null, null, null, '', [], false, '', false, null, // 15-23 review, keyState, harnessState, agentMsg, agentHistory, agentBusy, agentImage, selectMode, selection
+      'preview', 'desktop', false, true, // 24-27 workspaceTab, previewViewport, previewFit, previewGuides
+      null, // 28 motionState
+      'design', 'design', null, null, null, // 29-33 defaultStyleScope, styleScope, stylePreview, styleApplied, styleTour
+      false, false, '', '', false, // 34-38 freezeOpen, thawOpen, freezeTarget, freezeNote, freezeCustom
+      [], false, [], false, // 39-42 projectOptions, projectLoading, assets, assetsOpen
+      '', '', null, false, null, 0, // 43-48 editMsg, dsReply, outline, confirmDelete, dsRun, runTick
     ]
     if (overrides && overrides.systems) seeds[0] = overrides.systems
-    if (overrides && overrides.workspaceTab) seeds[23] = overrides.workspaceTab
-    if (overrides && overrides.stylePreview) seeds[28] = overrides.stylePreview
-    if (overrides && overrides.styleTour) seeds[30] = overrides.styleTour
-    if (overrides && overrides.keyState) seeds[15] = overrides.keyState
-    if (overrides && overrides.harnessState) seeds[16] = overrides.harnessState
-    if (overrides && overrides.selection) seeds[22] = overrides.selection
+    if (overrides && overrides.workspaceTab) seeds[24] = overrides.workspaceTab
+    if (overrides && overrides.stylePreview) seeds[31] = overrides.stylePreview
+    if (overrides && overrides.styleTour) seeds[33] = overrides.styleTour
+    if (overrides && overrides.keyState) seeds[16] = overrides.keyState
+    if (overrides && overrides.harnessState) seeds[17] = overrides.harnessState
+    if (overrides && overrides.selection) seeds[23] = overrides.selection
     let index = 0
     return {
       useState(initial) {
@@ -253,10 +259,24 @@ test('studio workspace renders its library, tabs and default preview tab', async
       },
     }
   }
-  const renderWith = (overrides) => {
+  const renderTreeWith = (overrides) => {
     globalThis.React = makeReact(overrides)
     globalThis.h = React.createElement
-    return flattenTree(StudioView({ sessionId: 'session-1' }))
+    return StudioView({ sessionId: 'session-1' })
+  }
+  const renderWith = (overrides) => flattenTree(renderTreeWith(overrides))
+  const findClass = (node, cls) => {
+    if (!node || typeof node !== 'object') return null
+    if (String(node.props && node.props.className || '').split(/\s+/).includes(cls)) return node
+    for (const child of (node.children || []).flat(Infinity)) {
+      const hit = findClass(child, cls)
+      if (hit) return hit
+    }
+    return null
+  }
+  const tabsFor = (overrides) => {
+    const bar = findClass(renderTreeWith(overrides), 'ds-workspace-tabs')
+    return bar ? flattenTree(bar) : ''
   }
   globalThis.window = {
     innerWidth: 1440,
@@ -267,9 +287,14 @@ test('studio workspace renders its library, tabs and default preview tab', async
   }
   const { StudioView } = await import('../lib/client/src/studio-view.js?studio-view-test')
   const text = renderWith({})
-  for (const label of ['Designs', 'Assets', 'Preview', 'Agent', 'Review', 'Upload', 'Settings', 'Fit', '1:1', 'Open ↗', 'demo', 'Finish & freeze design']) {
+  for (const label of ['Designs', 'Assets', 'Preview', 'Settings', 'Fit', '1:1', 'Open', 'demo', 'Finish & freeze design']) {
     assert.ok(text.includes(label), 'studio workspace renders ' + label)
   }
+  const webTabs = tabsFor({})
+  for (const label of ['Agent', 'Review', 'Upload']) {
+    assert.ok(webTabs.includes(label), 'applicable workflow is visible without a toggle: ' + label)
+  }
+  assert.ok(!webTabs.includes('Templates'), 'a web project never shows panel templates')
   const frozenDemo = Object.assign({}, demo, {
     frozen: true,
     freeze: { at: '2026-10-20T00:00:00.000Z', implementation: 'S:\\projects\\example-app', note: '', finalSnapshot: 'snap-1' },
@@ -282,6 +307,37 @@ test('studio workspace renders its library, tabs and default preview tab', async
   const secondDemo = Object.assign({}, demo, { slug: 'second-design', frozen: false, freeze: null })
   const switcherText = renderWith({ systems: [demo, secondDemo] })
   assert.ok(switcherText.includes('second-design'), 'preview includes a design switcher for every design')
+  const deviceDemo = Object.assign({}, demo, {
+    device: { id: 'esp32-466', label: 'Neo 466', title: 'Waveshare ESP32-S3-Touch-AMOLED-1.75', w: 466, h: 466, round: true, safe: 20 },
+  })
+  const deviceText = renderWith({ systems: [deviceDemo] })
+  const deviceTabs = tabsFor({ systems: [deviceDemo] })
+  for (const label of ['Neo 466', '466×466 round']) {
+    assert.ok(deviceText.includes(label), 'a screen design renders its device chip: ' + label)
+  }
+  // Smart chrome: a design's target decides the tabs. A panel design gets the
+  // panel viewport and the template kit and has no App view; a web design keeps
+  // the responsive viewports and hides the App view and the panel template kit.
+  assert.ok(deviceText.includes('Screen'), 'a panel design offers the Screen viewport')
+  assert.ok(!deviceText.includes('Desktop'), 'a panel design hides the web viewports')
+  assert.ok(deviceTabs.includes('Templates'), 'a panel design shows the Templates tab')
+  assert.ok(!deviceText.includes('App'), 'a panel design has no App view')
+  assert.ok(text.includes('Desktop'), 'a web design keeps the web viewports')
+  assert.ok(!text.includes('App'), 'a web design has no App view — App is a target, not a tab')
+  assert.ok(!text.includes('Screen'), 'a web design hides the panel viewport')
+  assert.ok(!webTabs.includes('Templates'), 'a web design hides the panel Templates tab')
+  assert.ok(text.includes('Target'), 'the workspace bar exposes the target selector')
+  const androidDemo = Object.assign({}, demo, { device: null, target: { kind: 'android', device: null, app: { package: 'com.example.app', activity: '.MainActivity', url: '' } } })
+  const androidText = renderWith({ systems: [androidDemo] })
+  const androidTabs = tabsFor({ systems: [androidDemo] })
+  assert.ok(androidText.includes('Android'), 'an Android target labels its own view Android')
+  assert.ok(!androidTabs.includes('Templates'), 'an Android target hides panel Templates')
+  assert.ok(!androidText.includes('Screen'), 'an app target has no panel viewport')
+  const composeDemo = Object.assign({}, demo, { device: null, target: { kind: 'compose', device: null, app: null } })
+  const composeText = renderWith({ systems: [composeDemo] })
+  const composeTabs = tabsFor({ systems: [composeDemo] })
+  assert.ok(composeText.includes('Compose'), 'a Compose target labels its own view Compose')
+  assert.ok(!composeTabs.includes('Templates'), 'a Compose target hides panel Templates')
   const tourStyle = { id: 'liquid-glass', name: 'Liquid Glass', zh: '液态玻璃', vars: { '--bg': '#fff', '--gold': '#0071e3' } }
   const tourText = renderWith({
     stylePreview: tourStyle,
@@ -413,10 +469,51 @@ test('scaled preview and asset modal render their controls', async () => {
     assert.ok(previewText.includes(label), 'scaled preview renders ' + label)
   }
 
+  // The small-screen viewport mirrors the 466x466 round panel: round bezel,
+  // panel-sized iframe and the optional safe-area/grid guides.
+  function walk(node, out = []) {
+    if (!node || typeof node !== 'object') return out
+    out.push(node)
+    for (const child of (node.children || []).flat(Infinity)) walk(child, out)
+    return out
+  }
+  const screenTree = ScaledPreview({ slug: 'demo', tick: 1, viewport: 'screen', guides: true })
+  const screenText = flattenTree(screenTree)
+  assert.ok(screenText.includes('466 × 466 round'), 'screen badge names the panel and its round glass')
+  const screenNodes = walk(screenTree)
+  const roundFrame = screenNodes.find((n) => n.props && String(n.props.className || '').includes('is-round'))
+  assert.ok(roundFrame, 'screen viewport renders the round bezel frame')
+  assert.equal(roundFrame.props.style.width, '466px')
+  const screenFrame = screenNodes.find((n) => n.type === 'iframe')
+  assert.equal(screenFrame.props.style.width, '466px', 'the iframe is the panel width, not a desktop width')
+  assert.equal(screenFrame.props.style.height, '466px')
+  assert.ok(screenNodes.some((n) => n.props && n.props.className === 'ds-round-guides'), 'safe-area/grid guides render')
+  assert.ok(
+    !walk(ScaledPreview({ slug: 'demo', tick: 1, viewport: 'screen', guides: false })).some((n) => n.props && n.props.className === 'ds-round-guides'),
+    'guides can be turned off',
+  )
+
   const assetsText = flattenTree(AssetsModal({ slug: 'demo', onClose() {} }))
   for (const label of ['Asset library', 'Upload images', 'Drop images here']) {
     assert.ok(assetsText.includes(label), 'asset modal renders ' + label)
   }
+})
+
+test('the screen viewport mirrors the host device catalog', async () => {
+  const { PREVIEW_SIZES, PREVIEW_DEVICES } = await import('../lib/client/src/scaled-preview.js?device-sync')
+  const { DEVICES, deviceInfo } = await import('../lib/host/constants.js')
+  const device = DEVICES['esp32-466']
+  assert.ok(device, 'the host catalog ships the ESP32-S3 AMOLED panel')
+  assert.equal(PREVIEW_SIZES.screen.device, true, 'the Screen viewport is device-class, not a web width')
+  assert.equal(Object.keys(DEVICES).length, 3, 'the catalog ships the 466, 240 and 256x64 displays')
+  assert.equal(DEVICES['esp32-240'].round, true)
+  assert.equal(DEVICES['pi-oled-256x64'].round, false, 'the wide OLED is not a round panel')
+  assert.equal(PREVIEW_SIZES.screen.w, device.w, 'client and host agree on the default panel width')
+  assert.equal(PREVIEW_SIZES.screen.h, device.h, 'client and host agree on the panel height')
+  assert.equal(PREVIEW_SIZES.screen.round, device.round)
+  assert.equal(PREVIEW_SIZES.screen.safe, device.safe)
+  assert.deepEqual(PREVIEW_DEVICES.map((d) => d.id), ['', 'esp32-466', 'esp32-240', 'pi-oled-256x64', 'android', 'compose'], 'the create target list covers web, every panel and app targets')
+  assert.equal(deviceInfo('nope'), null, 'unknown device ids resolve to null, never a guess')
 })
 
 test('QaLens design draft queues reviewed context only for the same live target', async () => {
@@ -755,10 +852,21 @@ test('repeated screenshot taps cannot overlap or release the target switch early
 test('opened App workspace stays mounted while hidden and workspace tabs lock during an operation', async () => {
   const { StudioView } = await import('../lib/client/src/studio-view.js?app-workspace-preservation')
   const saved = { React: globalThis.React, h: globalThis.h, window: globalThis.window }
-  const demo = { slug: 'demo', sessionId: 'chat', files: [], stamp: { hash: 'abc', at: '' }, hasPreview: true }
-  const base = [[demo], 'demo', null, 'index', false, '', '', false, '', '', 0, '', '', '', null, null, null, '', [], false, '', false, null, 'preview', 'desktop', false, 'design', 'design', null, null, null, false, false, '', '', false, [], false, [], false, '', '', null, false, null, 0, 'demo', false]
+  const demo = { slug: 'demo', sessionId: 'chat', files: [], stamp: { hash: 'abc', at: '' }, hasPreview: true, target: { kind: 'android', device: null, app: { package: 'test.app', activity: '.Main', url: '' } } }
+  const base = [
+    [demo], 'demo', null, 'index', false, '', '', false, // 0-7
+    '', '', '', 0, '', '', '', // 8-14
+    null, null, null, '', [], false, '', false, null, // 15-23
+    'preview', 'desktop', false, true, // 24-27
+    null, // 28 motionState
+    'design', 'design', null, null, null, // 28-32
+    false, false, '', '', false, // 33-37
+    [], false, [], false, // 38-41
+    '', '', null, false, null, 0, // 42-47
+    'demo', false, // 51-52 appOpenedSlug, appBusy
+  ]
   function render(tab, opened, busy, studioBusy = '') {
-    const seeds = [...base]; seeds[23] = tab; seeds[46] = opened; seeds[47] = busy; seeds[11] = studioBusy
+    const seeds = [...base]; seeds[24] = tab; seeds[49] = opened; seeds[50] = busy; seeds[12] = studioBusy
     globalThis.React = { useState(initial) { return [seeds.length ? seeds.shift() : initial, () => {}] }, useRef(initial) { return { current: initial } }, useEffect() {}, createElement(type, props, ...children) { return { type, props: props || {}, children } } }
     globalThis.h = React.createElement
     return StudioView({ sessionId: 'chat' })
@@ -777,10 +885,11 @@ test('opened App workspace stays mounted while hidden and workspace tabs lock du
     const previewTab = find(busy, n => n.type === 'button' && n.children && n.children.includes('Preview'))
     assert.equal(previewTab.props.disabled, true)
     assert.equal(find(busy, n => n.type === 'input' && n.props.placeholder === 'new-project').props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('Create')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('Refresh')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('🗜 Export zip')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('❄ Finish & freeze design')).props.disabled, true)
+    const button = (text) => find(busy, n => n.type === 'button' && flattenTree(n).includes(text))
+    assert.equal(button('Create').props.disabled, true)
+    assert.equal(button('Refresh').props.disabled, true)
+    assert.equal(button('Export zip').props.disabled, true)
+    assert.equal(button('Finish & freeze design').props.disabled, true)
     const otherBusy = render('app', 'demo', false, 'creating…')
     assert.equal(find(otherBusy, n => n.type === 'fieldset' && n.props.className === 'ds-workspace-app-controls').props.disabled, true)
     assert.equal(find(otherBusy, n => typeof n.type === 'function' && n.type.name === 'AppPanel').props.active, false)
@@ -817,7 +926,18 @@ test('style-created project selection waits for an App operation to finish', asy
   const saved = { React: globalThis.React, h: globalThis.h, window: globalThis.window, fetch: globalThis.fetch }
   const demo = { slug: 'demo', sessionId: 'chat', files: [], stamp: { hash: 'a' }, hasPreview: true }
   const created = { slug: 'created', sessionId: 'chat', files: [], stamp: { hash: 'b' }, hasPreview: true }
-  const slots = [[demo], 'demo', null, 'index', false, '', '', false, '', '', 0, '', '', '', null, null, null, '', [], false, '', false, null, 'styles', 'desktop', false, 'design', 'design', null, null, null, false, false, '', '', false, [], false, [], false, '', '', null, false, null, 0, 'demo', false]
+  const slots = [
+    [demo], 'demo', null, 'index', false, '', '', false, // 0-7
+    '', '', '', 0, '', '', '', // 8-14
+    null, null, null, '', [], false, '', false, null, // 15-23
+    'styles', 'desktop', false, true, // 24-27
+    null, // 28 motionState
+    'design', 'design', null, null, null, // 28-32
+    false, false, '', '', false, // 33-37
+    [], false, [], false, // 38-41
+    '', '', null, false, null, 0, // 42-47
+    'demo', false, // 51-52
+  ]
   const refs = []; let effects = []
   function render() {
     let si = 0, ri = 0; effects = []
@@ -836,14 +956,14 @@ test('style-created project selection waits for an App operation to finish', asy
     app.props.onBusyChange(true)
     await atlas.props.onCreated('created')
     assert.equal(slots[1], 'demo')
-    assert.equal(slots[23], 'styles')
+    assert.equal(slots[24], 'styles')
     app.props.onBusyChange(false)
     render()
     const deferred = effects.find(fn => String(fn).includes('pendingStyleProjectRef'))
     assert.ok(deferred); deferred()
     await new Promise(resolve => setImmediate(resolve))
     assert.equal(slots[1], 'created')
-    assert.equal(slots[23], 'preview')
+    assert.equal(slots[24], 'preview')
   } finally { globalThis.React = saved.React; globalThis.h = saved.h; globalThis.window = saved.window; globalThis.fetch = saved.fetch }
 })
 
@@ -930,7 +1050,7 @@ test('settings make QaLens an explicit saved opt-in', async () => {
     checkbox.props.onChange({ target: { checked: true } })
     assert.equal(slots[3].qalens.enabled, true)
     assert.equal(calls.length, 0, 'toggling does not install, connect, or save')
-    const save = find(render(), n => n.type === 'button' && n.children && n.children.includes('Save changes'))
+    const save = find(render(), n => n.type === 'button' && flatten(n).includes('Save changes'))
     assert.equal(save.props.disabled, false)
     await save.props.onClick()
     assert.equal(calls.length, 1)
@@ -954,9 +1074,164 @@ test('saving unrelated settings does not change a stale QaLens opt-in', async ()
   try {
     const label = find(render(), n => n.type === 'label' && flatten(n).includes('Review style'))
     find(label, n => n.type === 'select').props.onChange({ target: { value: 'balanced' } })
-    const save = find(render(), n => n.type === 'button' && n.children && n.children.includes('Save changes'))
+    const save = find(render(), n => n.type === 'button' && flatten(n).includes('Save changes'))
     await save.props.onClick()
     assert.equal('qalens' in calls[0].patch, false, 'an untouched stale opt-in must not be submitted')
     assert.equal(slots[3].qalens.enabled, false)
   } finally { globalThis.React = saved.React; globalThis.h = saved.h; globalThis.fetch = saved.fetch; globalThis.window = saved.window }
+})
+
+test('template gallery lists packs, reads a prompt and creates from one', async () => {
+  const saved = { React: globalThis.React, h: globalThis.h, fetch: globalThis.fetch, window: globalThis.window }
+  const { TemplatesView, TemplateDetail } = await import('../lib/client/src/templates.js?tpl-gallery')
+  const packs = [
+    {
+      id: 'face-companion',
+      name: 'Face companion',
+      tagline: 'Two amber eyes, four moods.',
+      archetype: 'character',
+      device: 'esp32-466',
+      tags: ['face', 'mood'],
+      palette: { name: 'Neo amber', colors: { bg: '#000000', panel: '#172E34', accent: '#FFBE24', text: '#ECEEF4' } },
+      pages: 1,
+      sprites: true,
+      device: { id: 'esp32-466', label: 'Neo 466', w: 466, h: 466, round: true },
+      previewUrl: '/design-studio/__templates/face-companion/html/index.html',
+    },
+  ]
+  const requests = []
+  globalThis.fetch = async (url) => {
+    const target = String(url)
+    requests.push(target.split('/').pop())
+    const data = target.endsWith('studio.templates.list')
+      ? { count: packs.length, templates: packs }
+      : target.endsWith('studio.templates.get')
+        ? { ...packs[0], prompt: 'PROMPT PACK TEXT' }
+        : { slug: 'made-from-template', template: 'face-companion' }
+    return { ok: true, json: async () => ({ ok: true, data }) }
+  }
+  const values = []
+  const effects = []
+  function react() {
+    let index = 0
+    return {
+      useState(initial) {
+        const n = index++
+        if (!(n in values)) values[n] = initial
+        return [values[n], (next) => { values[n] = typeof next === 'function' ? next(values[n]) : next }]
+      },
+      useEffect(fn) { effects.push(fn) },
+      useRef(initial) { return { current: initial } },
+      createElement(type, props, ...children) { return { type, props: props || {}, children } },
+    }
+  }
+  function find(node, fn) {
+    if (!node || typeof node !== 'object') return null
+    if (fn(node)) return node
+    for (const child of (node.children || []).flat(Infinity)) {
+      const item = find(child, fn)
+      if (item) return item
+    }
+    return null
+  }
+  function flatten(node) {
+    if (node === null || node === undefined || node === false) return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(flatten).join(' ')
+    if (typeof node === 'object') return flatten(node.children)
+    return ''
+  }
+  const windowListeners = {}
+  globalThis.window = {
+    setTimeout() {},
+    addEventListener(name, fn) { windowListeners[name] = fn },
+    removeEventListener(name) { delete windowListeners[name] },
+    open() {},
+  }
+  try {
+    const created = []
+    // A fresh React mock per render: the index-based useState map is per instance.
+    const mount = () => {
+      globalThis.React = react()
+      globalThis.h = React.createElement
+      return TemplatesView({ sessionId: 'chat', busy: '', deviceId: 'esp32-466', onCreated: async (slug) => created.push(slug) })
+    }
+
+    let tree = mount()
+    assert.ok(flatten(tree).includes('loading the template kit'), 'the gallery shows a loading state first')
+    const load = effects.find((fn) => String(fn).includes('studio.templates.list'))
+    assert.ok(load, 'the gallery loads the kit on mount')
+    load()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    tree = mount()
+    const rendered = flatten(tree)
+    for (const label of ['Template kit', 'Face companion', 'Two amber eyes', 'Neo amber', 'character', 'Use template', 'Prompt pack', 'This panel (1)', 'Neo 466 466 × 466']) {
+      assert.ok(rendered.includes(label), 'gallery renders ' + label)
+    }
+    assert.ok(requests.includes('studio.templates.list'))
+
+    const useButton = find(tree, (n) => n.props && String(n.props.className || '').includes('ds-btn-primary'))
+    assert.ok(useButton, 'the Use template button exists')
+    await useButton.props.onClick()
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(created, ['made-from-template'], 'the host slug is handed back to the studio')
+    assert.ok(requests.includes('studio.templates.create'), 'creating calls the host template action')
+  // The details viewer shows the real screen, the metadata and the prompt without
+  // creating a design.
+  const detailTree = TemplateDetail({
+    detail: { pack: packs[0], index: 0, loading: false, prompt: 'PROMPT PACK TEXT', error: '' },
+    onClose() {}, onPrev() {}, onNext() {}, onUse() {}, slug: 'now-playing-999', onSlug() {}, locked: false,
+  })
+  const detailText = flatten(detailTree)
+  for (const label of ['Face companion', 'Prompt pack', 'PROMPT PACK TEXT', 'Use template', 'Open screen', '466 × 466', 'Neo amber']) {
+    assert.ok(detailText.includes(label) || JSON.stringify(detailTree).includes(label), 'details viewer shows ' + label)
+  }
+  assert.ok(JSON.stringify(detailTree).includes('/design-studio/__templates/face-companion/html/index.html'), 'the details viewer loads the real screen')
+  const findIn = (node, fn) => {
+    if (!node || typeof node !== 'object') return null
+    if (fn(node)) return node
+    for (const child of (node.children || []).flat(Infinity)) {
+      const hit = findIn(child, fn)
+      if (hit) return hit
+    }
+    return null
+  }
+  const stage = findIn(detailTree, (n) => n.props && n.props.className === 'ds-tpl-stage')
+  assert.ok(stage && !stage.props.style, 'the stage is a fixed box, so stepping packs cannot reflow the dialog')
+  // Arrow keys navigate; keys typed in the slug field are left alone.
+  const keyCalls = []
+  const beforeEffects = effects.length
+  const keyDetail = TemplateDetail({
+    detail: { pack: packs[0], index: 0, loading: false, prompt: '', error: '' },
+    onClose: () => keyCalls.push('close'),
+    onPrev: () => keyCalls.push('prev'),
+    onNext: () => keyCalls.push('next'),
+    onUse() {}, slug: 's', onSlug() {}, locked: false,
+  })
+  assert.ok(keyDetail)
+  const detailCleanups = effects.slice(beforeEffects).map((fn) => fn()).filter(Boolean)
+  const keydown = windowListeners.keydown
+  assert.equal(typeof keydown, 'function', 'the details viewer binds a keydown handler')
+  const press = (key, tag) => keydown({ key, target: { tagName: tag || 'DIV' }, preventDefault() {} })
+  press('ArrowRight')
+  press('ArrowLeft')
+  press('ArrowDown')
+  press('Escape')
+  press('ArrowRight', 'INPUT')
+  assert.deepEqual(keyCalls, ['next', 'prev', 'next', 'close'], 'arrows navigate and Escape closes; inputs are ignored')
+  for (const cleanup of detailCleanups) if (typeof cleanup === 'function') cleanup()
+
+    const promptButton = find(tree, (n) => n.type === 'button' && n.children && n.children.includes('Prompt pack'))
+    assert.ok(promptButton, 'the Prompt pack button exists')
+    await promptButton.props.onClick()
+    await new Promise((resolve) => setImmediate(resolve))
+    tree = mount()
+    assert.ok(flatten(tree).includes('PROMPT PACK TEXT'), 'the prompt modal shows the pack text')
+  } finally {
+    globalThis.React = saved.React
+    globalThis.h = saved.h
+    globalThis.fetch = saved.fetch
+    globalThis.window = saved.window
+  }
 })

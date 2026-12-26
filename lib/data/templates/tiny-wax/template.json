@@ -1,0 +1,53 @@
+{
+  "id": "tiny-wax",
+  "name": "Wax Player",
+  "tagline": "A hi-fi companion that renders now-playing like hardware: dithered 1-bit album art spins on a disc, a spectrum…",
+  "description": "A hi-fi companion that renders now-playing like hardware: dithered 1-bit album art spins on a disc, a spectrum analyzer dances beside it, and the track title ticks past.",
+  "archetype": "media",
+  "device": "pi-oled-256x64",
+  "tags": [
+    "Fun & Ambient",
+    "wide",
+    "inmp441",
+    "rotary",
+    "vs1838b"
+  ],
+  "palette": {
+    "name": "Wax Player",
+    "colors": {
+      "bg": "#04070A",
+      "panel": "#0A1210",
+      "accent": "#D9FFE9",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "spin",
+      "ms": 1818,
+      "iterations": "infinite"
+    },
+    {
+      "name": "levels",
+      "ms": 3000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Wax Player",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 19,
+    "key": "wax",
+    "category": "fun",
+    "device": "oled"
+  }
+}

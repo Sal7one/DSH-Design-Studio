@@ -1,0 +1,48 @@
+{
+  "id": "tiny-air",
+  "name": "Air Halo",
+  "tagline": "An ambient air-quality lamp you can read across the room: the halo shifts green → amber → red with AQI while a fine…",
+  "description": "An ambient air-quality lamp you can read across the room: the halo shifts green → amber → red with AQI while a fine drift of dots thickens with particulate.",
+  "archetype": "halo",
+  "device": "esp32-240",
+  "tags": [
+    "Environment",
+    "round",
+    "pms5003",
+    "sgp30",
+    "scd41"
+  ],
+  "palette": {
+    "name": "Air Halo",
+    "colors": {
+      "bg": "#0A1210",
+      "panel": "#121A17",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "crossfade",
+      "ms": 12000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Air Halo",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 8,
+    "key": "air",
+    "category": "env",
+    "device": "round"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "tiny-posture",
+  "name": "Desk Coach",
+  "tagline": "A posture and break nudger: a small spine glyph straightens as you do, the rim fills toward your next stand-up, and…",
+  "description": "A posture and break nudger: a small spine glyph straightens as you do, the rim fills toward your next stand-up, and a 20-second stretch mini-game breaks the loop.",
+  "archetype": "glyph",
+  "device": "esp32-240",
+  "tags": [
+    "Home & Health",
+    "round",
+    "vl53l0x",
+    "pir"
+  ],
+  "palette": {
+    "name": "Desk Coach",
+    "colors": {
+      "bg": "#0B100E",
+      "panel": "#141C18",
+      "accent": "#3AF0A6",
+      "text": "#E9F2EC",
+      "muted": "#9DB4A8"
+    }
+  },
+  "sprites": true,
+  "motion": [
+    {
+      "name": "mirror",
+      "ms": 4000,
+      "iterations": "infinite"
+    }
+  ],
+  "pages": [
+    {
+      "id": "index",
+      "name": "Desk Coach",
+      "path": "html/index.html"
+    }
+  ],
+  "prompt": "prompt.md",
+  "source": {
+    "deck": "TINYDECK",
+    "concept": 14,
+    "key": "posture",
+    "category": "home",
+    "device": "round"
+  }
+}

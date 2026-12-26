@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather Orb</title>
+  <link rel="stylesheet" href="../css/screen.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/token.css">
+</head>
+<body class="is-screen is-round">
+  <main class="screen" data-ds-device="esp32-240" data-concept="weather">
+    <div class="safe">
+      <header class="screen-bar"><span class="brand">LOCAL · BME280</span></header>
+      <section class="face" id="main">
+      <div class="halo">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-1" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-47" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#3AF0A6" stroke-dasharray="44 509" stroke-dashoffset="-93" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#FFB020" stroke-dasharray="44 509" stroke-dashoffset="-139" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-186" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#7FD9FF" stroke-dasharray="44 509" stroke-dashoffset="-232" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-278" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#3AF0A6" stroke-dasharray="44 509" stroke-dashoffset="-324" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#FFB020" stroke-dasharray="44 509" stroke-dashoffset="-370" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#FFB020" stroke-dasharray="44 509" stroke-dashoffset="-416" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-462" opacity=".9" /><circle class="rim" cx="100" cy="100" r="88" stroke="#39C6FF" stroke-dasharray="44 509" stroke-dashoffset="-508" opacity=".9" />
+          <circle class="inner" cx="100" cy="100" r="74" />
+          <circle class="rain" cx="100" cy="100" r="66" stroke-dasharray="180 415" />
+        </svg>
+        <div class="centre">
+          <span class="hero">21.4<span class="unit">°</span></span>
+          <span class="sub">PARTLY CLEAR</span>
+          <span class="note">RAIN ~18 MIN</span>
+        </div>
+      </div>
+      </section>
+      <footer class="screen-foot">sample data</footer>
+    </div>
+  </main>
+  <script src="../js/app.js"></script>
+</body>
+</html>

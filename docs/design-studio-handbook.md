@@ -1,7 +1,11 @@
 # Design Studio handbook
 
 Knowledge for agents and maintainers working with the Design Studio plugin. This
-is a repo-local handbook; it is not installed into a DSH profile.
+handbook ships inside the plugin package and is referenced by the globally
+registered `design-studio` skill (registered at runtime through
+`ctx.skills.register`, so Standard mode discovers it without Creator mode). It
+is not copied into the user's project files; resolve the link against the
+skill's resource base.
 
 ## 1. What this plugin is
 
@@ -55,7 +59,10 @@ Keep it in sync with the files.
 
 ## 4. UI map
 
-Tabs: **Preview, Pages, Styles, Agent, Assets, History, Review, Upload**.
+Tabs for a web project: **Preview, Pages, Styles, Agent, Assets, History,
+Review, Upload**. **Templates** is added only for panel targets; **Android** or
+**Compose** replaces the generic App view only for app targets. Every
+applicable tab is shown at once in a two-row rail.
 The workspace **⚙ Settings** button opens the one shared DeepSeek settings
 surface; the conversation tab does not mount a second settings page.
 
@@ -347,3 +354,174 @@ explicitly so ignored research checkouts are not discovered.
   root per design; list/all expose the absolute `root`.
 - Delete removes the design's history directory as well as the design folder,
   zip, freeze record and request marker.
+
+## 20. Template kit and sprites
+
+**25 packs** ship inside the plugin under `lib/data/templates/`, on three panels:
+5 hand-built on the 466 round Neo, and 20 imported micro-display concepts at
+240 round / 256 × 64 wide.
+
+| id               | archetype | palette   | panel | screen                                        |
+| ---------------- | --------- | --------- | ----- | --------------------------------------------- |
+| `face-companion` | character | Neo amber | 466   | amber eyes with four firmware mood shapes     |
+| `clock-riyadh`   | clock     | Ice       | 466   | big time, Arabic/English greeting, timers     |
+| `sensor-climate` | sensor    | Mint      | 466   | temperature + humidity rings, metric row      |
+| `now-playing`    | media     | Coral     | 466   | CSS vinyl disc, progress, transport           |
+| `menu-tiles`     | menu      | Violet    | 466   | six setting tiles + one wide action           |
+| `tiny-*` (20)    | ring/halo/bars/glyph/lanes/rows/media | per concept | 240 / 256×64 | imported TINYDECK concepts (see below) |
+
+Each pack contains `template.json` (manifest: id, name, tagline, archetype,
+palette, tags, device, pages, motion, optional `source`), `html/index.html`,
+`css/token.css`, `css/style.css`, `js/app.js` and `prompt.md`.
+
+### The imported concept deck
+
+`scripts/import-tinydesk.mjs --source <deck>.html` reads a TINYDECK-style deck:
+it parses the `IDEAS` data (never the canvas sketch code), maps each concept to a
+layout family and writes a complete pack. The generated packs are checked by
+`tests/templates.test.mjs` (manifest identity, catalog device, shell links, the
+panel size in `token.css`, a real prompt, demo-only JS, valid cycles).
+
+- Do not hand-edit a `tiny-*` pack; change the deck or the concept table in the
+  importer and re-run it.
+- Concept metadata survives: description, layout, motion, cadence, business note,
+  sensor stack, feeds and `source: {deck, concept, key, category, device}`.
+- A pack declares its panel (`device`). The **Templates** gallery defaults to
+  **This panel** for the selected design and dims packs drawn for another display.
+
+### Using a pack
+
+- Studio → **Templates**: live previews at the pack's own resolution, palette
+  swatches, a panel scope toggle, a slug field, **Use template**, and
+  **Prompt pack** (with copy).
+- Agent: `design_studio action=template_create slug=<slug> template=<id>`.
+  `template_list` lists the packs; `template_get` returns one with its prompt.
+
+A create births the design at the pack's device size (Screen viewport opens
+automatically at that panel's pixels, and the design's target becomes that
+device), installs the pack files, copies the shared `css/screen.css` and
+`sprites/icons.svg`, records `template` on the design (visible in
+`action=list`), and writes the pack's `prompt.md` to
+`design_prompts_forcoders.md`.
+
+### Sprite system
+
+- One sheet per design: `sprites/icons.svg`, symbols only.
+- Reference: `<svg class="sprite"><use href="../sprites/icons.svg#sun"/></svg>`.
+- Sizes: `.sprite.sm` 16, default 20, `.sprite.lg` 28, `.sprite.xl` 40.
+- Colour: `fill: currentColor`; set `color` on the parent.
+- Icons are 24 × 24; the eye symbols keep their own box (96 × 120 etc.).
+- Keep artwork monochrome. A two-tone icon cannot be recoloured on the panel.
+- `sprites/README.md` carries the rules and the LVGL export path (no SVG renderer
+  on the board — export the symbols you use as PNG/LVGL images).
+
+### Adding a pack
+
+1. `lib/data/templates/<id>/` with a `template.json` and the files above, or a
+   generator/importer when the source is a deck (see the TINYDECK importer).
+2. Link `../css/screen.css` first in the page, then `style.css`, then `token.css`.
+3. Reference sprites through `../sprites/icons.svg`.
+4. Write `prompt.md` for other people: what it is, when to use it, palette table,
+   layout, sprite names, copy-paste prompt, iterate prompts.
+5. Run `npm test` (the template suite validates every pack; the host test exercises
+   a template create at 466 and one at 240) and open the **Templates** tab to
+   check the preview.
+
+## 21. Targets, smart chrome and motion cycles
+
+### One target per design
+
+`web` · `device` (a 466 panel) · `android` (the installed app through Appium) ·
+`compose` (a Compose Desktop app). Stored in the profile meta as `device` /
+`appTarget` and exposed as `target: {kind, device, app}`.
+
+- Tool: `design_studio action=target_set slug=<slug> target=android`.
+  UI: the **Target** selector in the workspace bar (Web / 466 screen / Android
+  app / Compose app), or the New → Target selector at create time.
+- Switching a target clears the previous one and bumps the design stamp.
+- `android_config_save` promotes the design to an `android` target by itself
+  (binding an app is what makes it an app design). Designs bound before targets
+  existed are detected from their Appium config on read.
+- **The App view is the target's screen mirror** and only exists for
+  `android`/`compose`: labelled Android/Compose, showing the live app (Appium
+  screenshot + uiautomator2 tree, hover highlight, select/tap, capture into
+  assets/history; Compose Hot Reload for the desktop app).
+
+| Target | Tabs | Viewports |
+| --- | --- | --- |
+| web | Preview, Pages, Styles, Agent, Assets, History, Review, Upload | Desktop / Tablet / Mobile |
+| device | the web set + Templates | Screen |
+| android | the web set + Android (mirror) | Desktop / Tablet / Mobile |
+| compose | the web set + Compose | Desktop / Tablet / Mobile |
+
+- Every applicable tab is visible at once in a two-row rail (wrapping on narrow
+  panes). There is no Show-all or `smartTabs` override: **Templates** exists
+  only for panel targets and the App view only for app targets. A stored active
+  tab that is no longer applicable falls back to Preview.
+- Implementation: `lib/client/src/tabs.js` (`planTabs`, `appTabLabel`,
+  `resolveTab`, `planViewports`), covered by `tests/smart-chrome.test.mjs`.
+
+### Motion cycles
+
+- Preview reads the same-origin iframe with `document.getAnimations()` and shows
+  a **◍ Motion** strip for the round viewport: one chip per distinct
+  `(name, duration)` pair, `blink 9s loop`, `breathe 6.4s loop`.
+- Click a chip to pause that cycle; **Pause all** freezes every cycle on one frame
+  (checking placement inside the round glass is easier on a still frame);
+  **▶ Play all** resumes. A static screen says `none running`.
+- Implementation: `lib/client/src/motion.js`, covered by
+  `tests/smart-chrome.test.mjs`; the cycle data was verified in a real headless
+  Edge (`blink 9000ms ∞`, `breathe 6400ms ∞`).
+- Template packs declare cycles in `template.json`:
+
+  ```json
+  "motion": [{ "name": "blink", "ms": 9000, "iterations": "infinite" }]
+  ```
+
+  `template_list` exposes them with a JSON-safe `loops` boolean, and the gallery
+  shows them on each card. Write the cycles into `## Motion cycles` in every
+  prompt pack, or say "none by design".
+
+## 19. Small-screen (ESP32) designs
+
+Some designs target a physical panel instead of a browser. The shipped catalog
+entry is `esp32-466`: the Waveshare **ESP32-S3-Touch-AMOLED-1.75** — a 1.75in
+466 × 466 round AMOLED driven by LVGL on the ESP32-S3.
+
+Create one with `design_studio action=create slug=<slug> device=esp32-466`, or
+pick `466×466 round screen` in the Studio's **Target** selector.
+
+What is different from a web design:
+
+- **Canvas**: exactly 466 × 466 px. 1 CSS px = 1 panel px. No breakpoints, no
+  scrolling; one screenful.
+- **Round glass**: the panel behind the round glass clips content outside the
+  20px inset circle. Everything that matters lives inside `.safe`.
+- **Palette**: the scaffold carries the board's own palette (`--bg` black,
+  `--panel` #172E34, `--accent` #FFBE24 amber, `--text` #ECEEF4). The panel is a
+  small emissive AMOLED: avoid large white fields and thin gray-on-gray lines.
+- **Type**: body 12–16px, headings 20–30px, big numerals 40–56px. The firmware
+  draws Montserrat 20/48 only; do not depend on other weights or families.
+- **Input**: touch only. No hover states; controls are at least 44 × 44 px.
+- **Copy**: Arabic is supported by the firmware's shaping helper, so an Arabic
+  design needs the RTL layout (mirrored controls, right-aligned text), not a
+  translated LTR frame.
+
+Where the target appears:
+
+- `list` / `all` / `studio.list` return each design's `device` object
+  (`{id,label,title,w,h,round,safe,note}`) or `null` for a web design.
+- **Preview → Screen** renders the panel 1:1 inside a round bezel. **Guides** adds
+  the round-safe circle and a 16px panel grid. **Fit / 1:1** behave as usual.
+  A device design opens in this viewport automatically.
+- **📷 Capture** (`snapshot`) renders a device design at 466 × 466 instead of the
+  configured web capture size, so reviews see panel pixels.
+- The Pages tab thumbnails a device design at 466 × 466 too.
+
+Adding another panel: append an entry to `DEVICES` in `lib/host/constants.js` and
+the matching entry in `lib/client/src/scaled-preview.js`; the client test fails if
+the two disagree.
+
+A device design is still a **mockup**. It is the design target for the firmware —
+do not write LVGL/C logic inside the design system, and freeze/hand off like any
+other design.
