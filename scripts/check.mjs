@@ -36,7 +36,7 @@ check(pkg.main === 'lib/index.js', 'main points at lib/index.js')
 check(pkg.license === 'MIT', 'license is declared')
 check(typeof pkg.repository?.url === 'string' && pkg.repository.url.includes('DSH-Design-Studio'), 'repository URL is declared')
 check(typeof pkg.engines?.node === 'string', 'engines.node is declared')
-check(typeof pkg.engines?.dsh === 'string' && pkg.engines.dsh.includes('0.2.'), 'engines.dsh targets the current 0.2 harness line')
+check(pkg.engines?.dsh === '^0.3.0-rc.5', 'engines.dsh targets the current 0.3 harness line')
 
 check(pkg.dsh?.manifestVersion === 1, 'dsh.manifestVersion is 1')
 check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch is the bundle patch')
@@ -69,7 +69,7 @@ const hostFiles = ['lib/index.js', 'lib/host/constants.js', 'lib/host/util.js', 
 const host = hostFiles.map((file) => readFileSync(join(root, file), 'utf8')).join('\n')
 const client = readFileSync(join(root, 'lib/client.js'), 'utf8')
 const settingsSource = readFileSync(join(root, 'lib/client/src/settings.js'), 'utf8')
-const clientSources = ['runtime.js', 'styles.js', 'labels.js', 'primitives.js', 'api.js', 'element-picker.js', 'scaled-preview.js', 'assets-modal.js', 'history.js', 'style-atlas.js', 'studio-view.js', 'settings.js', 'index.js']
+const clientSources = ['runtime.js', 'view-state.js', 'ui-v3.js', 'styles.js', 'labels.js', 'primitives.js', 'api.js', 'element-picker.js', 'scaled-preview.js', 'assets-modal.js', 'history.js', 'style-atlas.js', 'studio-view.js', 'settings.js', 'index.js']
 for (const file of hostFiles) {
   check(statSync(join(root, file)).size > 0, 'host module exists: ' + file)
 }

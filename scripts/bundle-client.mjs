@@ -14,6 +14,7 @@ const target = join(root, 'lib', 'client.js')
 const ORDER = [
   'runtime.js',
   'view-state.js',
+  'ui-v3.js',
   'styles.js',
   'labels.js',
   'primitives.js',

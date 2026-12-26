@@ -18,51 +18,53 @@ function keys(plan) {
   return plan.tabs.map(([key]) => key)
 }
 
-test('the App view is a target, not a permanent tab', () => {
-  const web = tabs.planTabs({ kind: 'web', showAll: false })
+test('tabs follow the target and every applicable workflow is visible', () => {
+  const web = tabs.planTabs({ kind: 'web' })
   assert.ok(!keys(web).includes('app'), 'a web design has no App view')
-  assert.ok(keys(web).includes('use-case'), 'UseCase is always in the Studio row')
-  assert.deepEqual(web.hidden.map(([k]) => k), ['app', 'agent', 'review', 'upload'])
+  assert.ok(!keys(web).includes('use-case'), 'a web project never shows panel templates')
+  for (const key of ['preview', 'pages', 'styles', 'agent', 'assets', 'history', 'review', 'upload']) {
+    assert.ok(keys(web).includes(key), 'web tab is visible without a toggle: ' + key)
+  }
+  assert.deepEqual(web.hidden.map(([k]) => k), ['use-case', 'app'])
 
-  const android = tabs.planTabs({ kind: 'android', showAll: false })
+  const android = tabs.planTabs({ kind: 'android' })
   assert.ok(keys(android).includes('app'), 'an Android target gets its own view')
   assert.equal(android.tabs.find(([k]) => k === 'app')[1], 'Android', 'the view is labelled Android')
-  assert.ok(keys(android).includes('use-case'), 'UseCase is independent of the design target')
+  assert.ok(!keys(android).includes('use-case'), 'panel templates are hidden for an app target')
+  for (const key of ['agent', 'review', 'upload']) assert.ok(keys(android).includes(key), 'app workflow is visible: ' + key)
+  assert.deepEqual(android.hidden.map(([k]) => k), ['use-case'])
 
-  const compose = tabs.planTabs({ kind: 'compose', showAll: false })
+  const compose = tabs.planTabs({ kind: 'compose' })
   assert.equal(compose.tabs.find(([k]) => k === 'app')[1], 'Compose')
   assert.ok(keys(compose).includes('app'))
+  assert.ok(!keys(compose).includes('use-case'), 'panel templates are hidden for a Compose target')
 })
 
 test('a device target keeps the panel viewport and the template kit', () => {
-  const device = tabs.planTabs({ kind: 'device', showAll: false })
+  const device = tabs.planTabs({ kind: 'device' })
   assert.deepEqual(keys(device).filter((k) => k === 'app'), [], 'a panel design has no App view')
   assert.ok(keys(device).includes('use-case'))
-  assert.deepEqual(device.hidden.map(([k]) => k), ['app', 'agent', 'review', 'upload'])
+  for (const key of ['agent', 'review', 'upload']) assert.ok(keys(device).includes(key), 'panel workflow is visible: ' + key)
+  assert.equal(keys(device).length, 9, 'a panel target shows Preview, Templates, Pages, Styles, Agent, Assets, History, Review and Upload')
+  assert.deepEqual(device.hidden.map(([k]) => k), ['app'])
   assert.equal(tabs.appTabLabel('device'), 'App', 'a generic App label when shown manually')
-
-  const all = tabs.planTabs({ kind: 'device', showAll: true })
-  assert.deepEqual(keys(all), tabs.ALL_TABS.map(([k]) => k), 'show all restores every tab')
-  assert.deepEqual(all.hidden, [])
-  assert.equal(all.smart, false)
 })
 
 test('a stored tab that becomes hidden falls back to Preview', () => {
-  const web = tabs.planTabs({ kind: 'web', showAll: false })
-  const android = tabs.planTabs({ kind: 'android', showAll: false })
+  const web = tabs.planTabs({ kind: 'web' })
+  const android = tabs.planTabs({ kind: 'android' })
   assert.equal(tabs.resolveTab('app', web), 'preview')
-  assert.equal(tabs.resolveTab('app', web), 'preview')
+  assert.equal(tabs.resolveTab('use-case', web), 'preview')
   assert.equal(tabs.resolveTab('app', android), 'app')
-  assert.equal(tabs.resolveTab('use-case', android), 'use-case')
-  assert.equal(tabs.resolveTab('review', android), 'preview')
+  assert.equal(tabs.resolveTab('use-case', android), 'preview')
+  assert.equal(tabs.resolveTab('review', android), 'review')
   assert.equal(tabs.resolveTab('nonsense', android), 'preview')
 })
 
-test('viewports follow the target and the Show-all escape hatch', () => {
-  assert.deepEqual(tabs.planViewports({ kind: 'device', showAll: false, sizes: SIZES }), ['screen'])
-  assert.deepEqual(tabs.planViewports({ kind: 'web', showAll: false, sizes: SIZES }), ['desktop', 'tablet', 'mobile'])
-  assert.deepEqual(tabs.planViewports({ kind: 'android', showAll: false, sizes: SIZES }), ['desktop', 'tablet', 'mobile'])
-  assert.deepEqual(tabs.planViewports({ kind: 'device', showAll: true, sizes: SIZES }), ['screen', 'desktop', 'tablet', 'mobile'])
+test('viewports follow the target', () => {
+  assert.deepEqual(tabs.planViewports({ kind: 'device', sizes: SIZES }), ['screen'])
+  assert.deepEqual(tabs.planViewports({ kind: 'web', sizes: SIZES }), ['desktop', 'tablet', 'mobile'])
+  assert.deepEqual(tabs.planViewports({ kind: 'android', sizes: SIZES }), ['desktop', 'tablet', 'mobile'])
 })
 
 test('the motion marker formats a cycle the way a panel reviewer reads it', () => {

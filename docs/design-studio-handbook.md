@@ -1,7 +1,11 @@
 # Design Studio handbook
 
 Knowledge for agents and maintainers working with the Design Studio plugin. This
-is a repo-local handbook; it is not installed into a DSH profile.
+handbook ships inside the plugin package and is referenced by the globally
+registered `design-studio` skill (registered at runtime through
+`ctx.skills.register`, so Standard mode discovers it without Creator mode). It
+is not copied into the user's project files; resolve the link against the
+skill's resource base.
 
 ## 1. What this plugin is
 
@@ -55,7 +59,10 @@ Keep it in sync with the files.
 
 ## 4. UI map
 
-Tabs: **Preview, Pages, Styles, Agent, Assets, History, Review, Upload**.
+Tabs for a web project: **Preview, Pages, Styles, Agent, Assets, History,
+Review, Upload**. **Templates** is added only for panel targets; **Android** or
+**Compose** replaces the generic App view only for app targets. Every
+applicable tab is shown at once in a two-row rail.
 The workspace **⚙ Settings** button opens the one shared DeepSeek settings
 surface; the conversation tab does not mount a second settings page.
 
@@ -447,9 +454,10 @@ device), installs the pack files, copies the shared `css/screen.css` and
 | android | the web set + Android (mirror) | Desktop / Tablet / Mobile |
 | compose | the web set + Compose | Desktop / Tablet / Mobile |
 
-- **◌ Show all tabs (n)** restores the full set for the conversation (button then
-  reads **◉ Smart tabs**); config `smartTabs` (default `true`) disables the filter
-  globally. A hidden active tab falls back to Preview.
+- Every applicable tab is visible at once in a two-row rail (wrapping on narrow
+  panes). There is no Show-all or `smartTabs` override: **Templates** exists
+  only for panel targets and the App view only for app targets. A stored active
+  tab that is no longer applicable falls back to Preview.
 - Implementation: `lib/client/src/tabs.js` (`planTabs`, `appTabLabel`,
   `resolveTab`, `planViewports`), covered by `tests/smart-chrome.test.mjs`.
 

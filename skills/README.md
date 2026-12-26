@@ -1,9 +1,14 @@
-# Repo-local agent skills
+# Bundled Design Studio skills
 
-These skills are part of the repository, not the DSH profile. They are not
-automatically guaranteed to be discovered by DSH or other agent runtimes.
-Follow the host's skill-loading instructions if a user wants to enable one;
-do not install or enable skills globally without an explicit request.
+These skills ship inside the plugin package and are registered at runtime by
+the host half through `ctx.skills.register(...)` in the global skill layer. Any
+DSH session that mounts the standard skill and file tools — including
+**Standard mode** — discovers them without manual installation. Creator mode is
+not required for Design Studio work.
+
+At runtime the registry reads each `SKILL.md` directly; this folder stays the
+source of truth, and each skill's directory is its resource base (relative
+links such as `../../docs/design-studio-handbook.md` resolve against it).
 
 - `design-studio/` — build, edit, preview, style, snapshot, and review Design
   Studio mockups. See also `docs/design-studio-handbook.md`.

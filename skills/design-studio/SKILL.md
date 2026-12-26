@@ -9,6 +9,10 @@ Use this skill when a request is a design brief or a change to a Design Studio
 mockup. Read [the handbook](../../docs/design-studio-handbook.md) for the full
 reference; this skill is the working procedure.
 
+The plugin registers this skill and the Design Studio routing context globally:
+it is available in Standard mode (and other modes with the normal file and
+skill tools). Creator mode is **not** required for design work.
+
 For an explicitly requested Android QaLens integration, use the separate
 [QaLens integration skill](../qalens-integration/SKILL.md). QaLens is off by
 default and is not required for ordinary mockup work; do not enable it or add
@@ -61,8 +65,9 @@ design_studio action=template_get template=<id>     # full pack incl. prompt.md
 
 A template create installs the pack at **its own panel size**, its prompt becomes
 `design_prompts_forcoders.md`, and the Studio opens the Screen viewport. The
-**Templates** tab is always in the tab bar; it groups packs by panel and defaults
-to the selected design's panel. Then
+**Templates** tab is panel-only: it appears for device targets (Neo 466 / round
+240 / wide 256×64) and is hidden for web, Android and Compose projects. It
+groups packs by panel and defaults to the selected design's panel. Then
 adjust the copy, the palette tokens and the sprite usage — do not rebuild the
 screen from scratch. Match the pack's `device` to the design you are making (the
 gallery's **This panel** filter does it); a mismatched pack is dimmed. If no pack
@@ -161,8 +166,9 @@ installed app, mirrored through Appium) or **compose** (a Compose Desktop app).
   screen mirror (live screenshot and tree, tap/select, capture to assets/history).
 - Binding an app through `android_config_save` promotes the design to an `android`
   target automatically — do not ask the operator to "switch to the App tab".
-- Panel-only: the Screen viewport and the **Templates** kit. Web/app targets get
-  the responsive viewports. **Show all tabs** or `smartTabs:false` overrides.
+- Panel-only: the Screen viewport and the **Templates** kit. Web and app targets
+  get the responsive viewports and never show Templates. Every applicable tab is
+  visible at once in a two-row rail; there is no Show-all/smartTabs override.
 - A hidden tab falls back to Preview, so retargeting never strands the workspace.
 
 ## Motion cycles (round panels)

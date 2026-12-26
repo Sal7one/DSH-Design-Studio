@@ -49,6 +49,78 @@ All notable changes to `@sal7one/dsh-design-studio` are documented here.
   is offered only when `DSH_QALENS_CHECKOUT` is configured on the host.
 - Recommend QaLens over Appium in the App target chooser when it is enabled.
 
+## 2.14.0 — 2026-12-26
+
+### DeepSeek Harness 0.3.0-rc.5
+
+- Target the latest published harness line: `engines.dsh` is now
+  `^0.3.0-rc.5` (Node >= 22). The plugin was already loading on 0.3.0-rc.5;
+  the manifest now declares that support instead of excluding it.
+- Fix the design agent for the current `ctx.subagents` contract. Provider
+  discovery uses `getProvider("spawn")` / `getProvider("fork")` because
+  `subagents.list()` was removed in 0.2.1-rc.2, and `startActivation()` now
+  receives the flat `SubagentActivationSpec` (`prompt`, `parent`, `cwd`,
+  `signal`, `maxDepth`, `delivery`) instead of the removed nested `request`
+  object. Previously the Studio reported "no subagent provider registered" or
+  never reached the child agent on DSH 0.3.
+- Replace the removed `--dsw-alias-label-accent` theme token with the current
+  `--dsw-alias-brand-primary` token.
+
+### Works in Standard mode — no Creator mode needed
+
+- The host now registers the bundled `design-studio` and `qalens-integration`
+  skills at runtime through `ctx.skills.register(...)` in the **global** skill
+  layer, with the skill directory as their resource base. Standard, PTC and
+  Creator sessions that mount the normal skill and file tools discover them
+  automatically; no manual profile install or Creator-mode session is required.
+- The `design-studio-routing` system-prompt section now states that the
+  capability is host-level and available in Standard mode, and tells the agent
+  to load the bundled `design-studio` skill before its first design action. The
+  optional QaLens instruction points at the bundled `qalens-integration` skill
+  instead of repository-relative paths.
+- Updated the skill, handbook, README and repository guide to match:
+  full two-row target-aware tabs, panel-only **Templates**, and the runtime
+  skill registration model.
+- Host tests now cover skill registration, frontmatter stripping, the skill
+  resource base, and the mode-neutral routing text.
+
+### New Studio UI — the editorial workbench
+
+- A coherent visual system for the whole plugin: serif display type for titles
+  and design names, a clean sans body, mono metadata, hairline geometry and a
+  palette derived from the host's light/dark `--dsw-*` tokens.
+- Reworked Studio chrome: a compass masthead, a calmer settings/export/delete
+  action row, a single-row new-design composer, a design context bar with the
+  primary Finish & freeze action, and a numbered tab rail.
+- The Preview now has a two-tier workspace: a Canvas bar for the live URL, page
+  and target, and a dedicated tool rail for Select, Reload, viewports, Guides,
+  scale, Assets, Capture, Review and Open. The canvas sits on a subtle
+  drafting-dot stage; fitted frames are centred and no longer cause horizontal
+  overflow.
+- Restyled every secondary surface in the same language: Pages, Styles, History,
+  Assets, Agent, Upload, Review, Template kit, App/QaLens/Android panels,
+  Settings, All designs, selection/freeze/thaw modals and the frozen banner.
+- Replaced emoji controls with one stroke SVG icon set; buttons keep visible text
+  labels, controls gain focus-visible rings, pressed/disabled states and
+  responsive rules for narrow panes (tabs scroll horizontally, tool groups wrap,
+  the Studio grid collapses to one column).
+- Fixed `box-sizing` inside the plugin so padded preview stages and controls no
+  longer push the workspace wider than its host pane; Settings keeps its
+  two-column grid at wide widths.
+- Replaced the emoji/arrow glyphs in the Templates tab with the same icon set
+  and updated the affected UI test finders.
+- Renamed the in-Studio **UseCase** tab to **Templates** to match its heading,
+  and relabelled the kit scope switch as **All packs (N)** so the count is clear.
+- Added accessible names to placeholder-only fields (style search and save
+  fields, the OpenRouter fallback key, the Design Agent message), let narrow
+  tab rails wrap instead of hiding History off-canvas, and made the clean-state
+  Save button a quiet ghost action rather than a washed-out primary.
+- Replaced the **Show all tabs** toggle with a two-row rail that always shows
+  every applicable workflow. The panel-only **Templates** tab now exists only
+  for panel targets (Neo 466 / round 240 / wide 256×64) and is hidden for web,
+  Android and Compose projects; the App view still exists only for app targets.
+  Viewports and tabs follow the design target directly.
+
 ## 2.13.0 — 2026-11-15
 
 The kit is a **DSH tab of its own**, and the cards stop breaking.

@@ -40,8 +40,12 @@ When the task is a design brief or an edit to a mockup:
 8. Capture a preview and inspect it for layout/contrast/responsive failures
    before declaring the design done.
 
-These files are **repo-local**. They are not installed into a DSH profile yet;
-do not assume the `design-studio` skill is in the DSH skill catalog.
+The skill files are bundled with the plugin and registered at runtime through
+`ctx.skills.register` in the global skill layer, so Standard, PTC and Creator
+sessions with the normal skill/file tools discover `design-studio` and
+`qalens-integration` without manual installation. Creator mode is not required
+for design work; the files in `skills/` remain the source of truth. Do not copy
+them into a profile or modify the installed package by hand.
 
 ## Plugin code
 

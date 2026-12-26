@@ -17,6 +17,13 @@ Design Studio tab is there on every launch.
 
 *Click any screenshot for the full-size image.*
 
+The **2.14 workbench** reference renders live in
+[docs/ui-refresh-2.14](docs/ui-refresh-2.14/): [dark Studio](docs/ui-refresh-2.14/studio-dark.png),
+[light Studio](docs/ui-refresh-2.14/studio-light.png), [narrow pane](docs/ui-refresh-2.14/studio-mobile.png),
+[panel target](docs/ui-refresh-2.14/studio-panel.png), [frozen handoff](docs/ui-refresh-2.14/studio-frozen.png),
+[settings dark](docs/ui-refresh-2.14/settings-dark.png), [settings light](docs/ui-refresh-2.14/settings-light.png)
+and [template kit](docs/ui-refresh-2.14/templates-dark.png).
+
 ```text
 DSH-Design-Studio/
 ├── package.json          # dual-face manifest: dsh.bundle (host) + dsh.client (web UI)
@@ -92,8 +99,10 @@ DSH-Design-Studio/
   report an honest fallback when the app exposes none. The session survives tab
   switches via a host keepalive and reconnects automatically. See [docs/android-app-targets.md](docs/android-app-targets.md).
 - **Live preview route** — `/design-studio/<slug>/html/index.html`, served by the
-  harness web server. Inline **Preview** is the default open tab and sits in the same
-  tab bar as App, Pages, Styles, Agent, Assets, History, Review, Upload and Settings — no modal, no top-right panel.
+  harness web server. Inline **Preview** is the default open tab and sits in a
+  two-row rail with every applicable workflow (Pages, Styles, Agent, Assets,
+  History, Review, Upload; **Templates** for panel targets; **Android** /
+  **Compose** for app targets). No modal, no top-right panel.
   It renders a centered device at a real Desktop (1440×1600), Tablet, or Mobile viewport;
   switching viewport resizes the whole device frame, and the surrounding area uses the
   panel background instead of a white strip. A **Fit / 1:1** control (`1:1` default)
@@ -124,10 +133,11 @@ DSH-Design-Studio/
   target** — labelled **Android** or **Compose**, and it *is* that app's live
   screen mirror (Appium screenshot + tree, or Compose Hot Reload). Binding an
   Appium config promotes a design to an Android target automatically.
-- **Smart, optional chrome** — tabs follow the target, so nothing dead is shown:
-  a web design has no App view and no panel kit, a panel design has no App view,
-  an app target has no panel kit. **◌ Show all tabs** (per conversation) or config
-  `smartTabs:false` restores everything; a hidden tab falls back to Preview.
+- **Target-aware tabs on two rows** — every applicable workflow is visible at
+  once in a two-row rail, with no "Show all tabs" toggle: a web project hides
+  panel **Templates** and the app mirror, a panel design shows **Templates** and
+  hides the app mirror, and an app target shows its **Android/Compose** view with
+  no panel Templates. A stored tab that becomes unavailable falls back to Preview.
 - **Motion cycles marked for the panel** — Preview reads the design's own CSS
   animations and lists each cycle in a **◍ Motion** strip (`blink 9s loop ·
   breathe 6.4s loop`). Click a cycle to pause it, or **Pause all** to freeze the
@@ -473,16 +483,12 @@ concept to a layout family (`ring`, `halo`, `bars`, `glyph`, `lanes`, `rows`,
 `template.json` keeps `source: {deck, concept, key, category, device}` so a pack
 can be traced back to its concept.
 
-The **Templates** tab scopes itself to the selected design's panel: **This panel
-(n)** shows only packs drawn for that resolution, **All panels (m)** shows every
-pack with its panel badge, and a pack that would land on a different display is
-dimmed.
-
-The **Templates** tab (inside Design Studio) is always in the Studio's tab bar (it is a library, not a
-per-design view). It groups the kit by panel — **Neo 466**, **Round 240**, **Wide
-256 × 64** — with a header per group, and scopes itself to the selected design's
-panel: **This panel (n)** shows only packs drawn for that resolution, **All panels
-(m)** shows every pack with its panel badge. A pack for another display is dimmed.
+The **Templates** tab is panel-only: it appears for panel targets (**Neo 466**,
+**Round 240**, **Wide 256 × 64**) and is hidden for Web, Android and Compose
+projects. It groups the kit by panel with a header per group and scopes itself
+to the selected design's panel: **This panel (n)** shows only packs drawn for
+that resolution, **All packs (m)** shows every pack with its panel badge. A
+pack for another display is dimmed.
 
 Click a card (or its title) for **Details**: the pack's real screen at native
 size, its description, layout, palette, motion cycles, deck provenance and the
@@ -553,7 +559,7 @@ three "iterate" prompts. `template_get` returns it, the **Prompt pack** button i
 the gallery shows it with a Copy action, and creating from a pack installs it as
 the design's brief.
 
-## Smart tabs, and motion for the round panel
+## Target-aware tabs, and motion for the round panel
 
 ### Design targets
 
@@ -589,15 +595,11 @@ A design's target is one decision that cascades through the Studio:
 | 466 panel | **Android/Compose** view, Desktop/Tablet/Mobile viewports | a firmware screen mirrors no app, and a 1440px viewport cannot judge it |
 | Android / Compose | **Templates**, **Screen** viewport | the kit is panel-only; the design is verified in the real app |
 
-Nothing is permanent:
-
-- **◌ Show all tabs (n)** in the workspace bar reveals the full set for the
-  session; the button then reads **◉ Smart tabs**. The count is how many tabs are
-  hidden for the current target.
-- Config `smartTabs: false` disables the filter for every design:
-  `design_studio action=config_save {"patch":{"smartTabs":false}}`.
-- A stored tab that becomes hidden falls back to Preview, so switching designs
-  never lands on an empty workspace.
+The tab rail shows every applicable tab at once, arranged in two rows on wide
+panes and wrapped on narrow ones. Applicability follows the target only (see the
+table above), so there is no Show-all toggle to hunt for. A stored tab that
+becomes hidden falls back to Preview, so switching designs never lands on an
+empty workspace.
 
 ### Motion cycles
 
@@ -618,10 +620,16 @@ same-origin):
 
 ## Requirements
 
-- Node ≥ 22 and a harness on the **0.2.x** line (`engines.dsh`:
-  `>=0.2.0-rc.2 <0.3.0`; tested on `0.2.1-rc.2`) with the standard host services
+- Node ≥ 22 and a harness on the **0.3.x** line (`engines.dsh`:
+  `^0.3.0-rc.5`; tested on `0.3.0-rc.5`) with the standard host services
   (`fs`, `subprocess`, `webServer`, `llm`, `credentials`, `attachments`,
-  `systemPrompt`, `tools`, plus optional `agents`/`subagents` for the design-agent chat).
+  `systemPrompt`, `tools`, plus optional `skills` for the bundled runtime skills
+  and optional `agents`/`subagents` for the design-agent chat).
+- **No Creator mode required.** The plugin registers its `design-studio` and
+  `qalens-integration` skills at runtime in the global skill layer, and its
+  routing section is a global system-prompt contribution. A Standard-mode
+  session with the normal file and skill tools is enough for design work;
+  Creator mode stays optional for editing DSH itself.
 - The workspace `design-studio/` folder is **created automatically** on first use;
   legacy profile designs remain readable. No symlink or manual setup is required.
 - For vision: a harness model that advertises image input (preferred; no extra key),
@@ -809,6 +817,15 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Changelog
 
+> **2.14.0 — DSH 0.3 ready, and a new workbench UI.** The plugin now targets
+> DeepSeek Harness **0.3.0-rc.5** (`engines.dsh: ^0.3.0-rc.5`). The design agent
+> uses the current flat `ctx.subagents.startActivation` contract and
+> `getProvider()` discovery, so it runs on the latest harness again. The Studio
+> gets an editorial workbench look — serif display, mono metadata, numbered tab
+> rail, a dedicated Canvas/tool rail over a drafting-dot stage, and one SVG icon
+> set instead of emoji across Preview, Pages, Styles, History, Assets, Templates,
+> Agent and Settings, in both light and dark themes.
+>
 > **2.13.0 — Templates is a DSH tab; the cards are fixed.** The kit now has its
 > own **Templates** tab in the DSH tab bar (next to Design Studio), not a pane
 > inside a design. Cards draw a deterministic palette mini-screen and **Open

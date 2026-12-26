@@ -13,6 +13,7 @@ temp_design_folder/
 .pnpm-store/
 coverage/
 *.local
+.tmp/
 
 # External reference implementations (research only; never packaged):
 research/dsh-ui-ux-pro-max/

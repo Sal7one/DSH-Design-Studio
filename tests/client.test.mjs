@@ -231,17 +231,16 @@ test('studio workspace renders its library, tabs and default preview tab', async
       '', '', '', 0, '', '', '', // 8-14 newSlug, newDevice, zipPath, tick, busy, log, err
       null, null, null, '', [], false, '', false, null, // 15-23 review, keyState, harnessState, agentMsg, agentHistory, agentBusy, agentImage, selectMode, selection
       'preview', 'desktop', false, true, // 24-27 workspaceTab, previewViewport, previewFit, previewGuides
-      false, true, null, // 28-30 showAllTabs, smartTabsConfig, motionState
-      'design', 'design', null, null, null, // 31-35 defaultStyleScope, styleScope, stylePreview, styleApplied, styleTour
-      false, false, '', '', false, // 36-40 freezeOpen, thawOpen, freezeTarget, freezeNote, freezeCustom
-      [], false, [], false, // 41-44 projectOptions, projectLoading, assets, assetsOpen
-      '', '', null, false, null, 0, // 45-50 editMsg, dsReply, outline, confirmDelete, dsRun, runTick
+      null, // 28 motionState
+      'design', 'design', null, null, null, // 29-33 defaultStyleScope, styleScope, stylePreview, styleApplied, styleTour
+      false, false, '', '', false, // 34-38 freezeOpen, thawOpen, freezeTarget, freezeNote, freezeCustom
+      [], false, [], false, // 39-42 projectOptions, projectLoading, assets, assetsOpen
+      '', '', null, false, null, 0, // 43-48 editMsg, dsReply, outline, confirmDelete, dsRun, runTick
     ]
     if (overrides && overrides.systems) seeds[0] = overrides.systems
-    if (overrides && overrides.showAllTabs) seeds[28] = overrides.showAllTabs
     if (overrides && overrides.workspaceTab) seeds[24] = overrides.workspaceTab
-    if (overrides && overrides.stylePreview) seeds[33] = overrides.stylePreview
-    if (overrides && overrides.styleTour) seeds[35] = overrides.styleTour
+    if (overrides && overrides.stylePreview) seeds[31] = overrides.stylePreview
+    if (overrides && overrides.styleTour) seeds[33] = overrides.styleTour
     if (overrides && overrides.keyState) seeds[16] = overrides.keyState
     if (overrides && overrides.harnessState) seeds[17] = overrides.harnessState
     if (overrides && overrides.selection) seeds[23] = overrides.selection
@@ -260,10 +259,24 @@ test('studio workspace renders its library, tabs and default preview tab', async
       },
     }
   }
-  const renderWith = (overrides) => {
+  const renderTreeWith = (overrides) => {
     globalThis.React = makeReact(overrides)
     globalThis.h = React.createElement
-    return flattenTree(StudioView({ sessionId: 'session-1' }))
+    return StudioView({ sessionId: 'session-1' })
+  }
+  const renderWith = (overrides) => flattenTree(renderTreeWith(overrides))
+  const findClass = (node, cls) => {
+    if (!node || typeof node !== 'object') return null
+    if (String(node.props && node.props.className || '').split(/\s+/).includes(cls)) return node
+    for (const child of (node.children || []).flat(Infinity)) {
+      const hit = findClass(child, cls)
+      if (hit) return hit
+    }
+    return null
+  }
+  const tabsFor = (overrides) => {
+    const bar = findClass(renderTreeWith(overrides), 'ds-workspace-tabs')
+    return bar ? flattenTree(bar) : ''
   }
   globalThis.window = {
     innerWidth: 1440,
@@ -274,14 +287,14 @@ test('studio workspace renders its library, tabs and default preview tab', async
   }
   const { StudioView } = await import('../lib/client/src/studio-view.js?studio-view-test')
   const text = renderWith({})
-  for (const label of ['Designs', 'Assets', 'Preview', 'Settings', 'Fit', '1:1', 'Open ↗', 'demo', 'Finish & freeze design']) {
+  for (const label of ['Designs', 'Assets', 'Preview', 'Settings', 'Fit', '1:1', 'Open', 'demo', 'Finish & freeze design']) {
     assert.ok(text.includes(label), 'studio workspace renders ' + label)
   }
-  // Secondary workflows stay one click away behind Show all.
-  const everythingText = renderWith({ showAllTabs: true })
+  const webTabs = tabsFor({})
   for (const label of ['Agent', 'Review', 'Upload']) {
-    assert.ok(everythingText.includes(label), 'Show all reveals ' + label)
+    assert.ok(webTabs.includes(label), 'applicable workflow is visible without a toggle: ' + label)
   }
+  assert.ok(!webTabs.includes('Templates'), 'a web project never shows panel templates')
   const frozenDemo = Object.assign({}, demo, {
     frozen: true,
     freeze: { at: '2026-10-20T00:00:00.000Z', implementation: 'S:\\projects\\example-app', note: '', finalSnapshot: 'snap-1' },
@@ -298,6 +311,7 @@ test('studio workspace renders its library, tabs and default preview tab', async
     device: { id: 'esp32-466', label: 'Neo 466', title: 'Waveshare ESP32-S3-Touch-AMOLED-1.75', w: 466, h: 466, round: true, safe: 20 },
   })
   const deviceText = renderWith({ systems: [deviceDemo] })
+  const deviceTabs = tabsFor({ systems: [deviceDemo] })
   for (const label of ['Neo 466', '466×466 round']) {
     assert.ok(deviceText.includes(label), 'a screen design renders its device chip: ' + label)
   }
@@ -306,21 +320,24 @@ test('studio workspace renders its library, tabs and default preview tab', async
   // the responsive viewports and hides the App view and the panel template kit.
   assert.ok(deviceText.includes('Screen'), 'a panel design offers the Screen viewport')
   assert.ok(!deviceText.includes('Desktop'), 'a panel design hides the web viewports')
-  assert.ok(deviceText.includes('UseCase'), 'UseCase is a tab in the Studio row')
+  assert.ok(deviceTabs.includes('Templates'), 'a panel design shows the Templates tab')
   assert.ok(!deviceText.includes('App'), 'a panel design has no App view')
   assert.ok(text.includes('Desktop'), 'a web design keeps the web viewports')
   assert.ok(!text.includes('App'), 'a web design has no App view — App is a target, not a tab')
   assert.ok(!text.includes('Screen'), 'a web design hides the panel viewport')
-  assert.ok(text.includes('UseCase'), 'UseCase is a tab in the Studio row')
+  assert.ok(!webTabs.includes('Templates'), 'a web design hides the panel Templates tab')
   assert.ok(text.includes('Target'), 'the workspace bar exposes the target selector')
   const androidDemo = Object.assign({}, demo, { device: null, target: { kind: 'android', device: null, app: { package: 'com.example.app', activity: '.MainActivity', url: '' } } })
   const androidText = renderWith({ systems: [androidDemo] })
+  const androidTabs = tabsFor({ systems: [androidDemo] })
   assert.ok(androidText.includes('Android'), 'an Android target labels its own view Android')
-  assert.ok(androidText.includes('UseCase'), 'UseCase is a tab in the Studio row')
+  assert.ok(!androidTabs.includes('Templates'), 'an Android target hides panel Templates')
   assert.ok(!androidText.includes('Screen'), 'an app target has no panel viewport')
   const composeDemo = Object.assign({}, demo, { device: null, target: { kind: 'compose', device: null, app: null } })
   const composeText = renderWith({ systems: [composeDemo] })
+  const composeTabs = tabsFor({ systems: [composeDemo] })
   assert.ok(composeText.includes('Compose'), 'a Compose target labels its own view Compose')
+  assert.ok(!composeTabs.includes('Templates'), 'a Compose target hides panel Templates')
   const tourStyle = { id: 'liquid-glass', name: 'Liquid Glass', zh: '液态玻璃', vars: { '--bg': '#fff', '--gold': '#0071e3' } }
   const tourText = renderWith({
     stylePreview: tourStyle,
@@ -841,7 +858,7 @@ test('opened App workspace stays mounted while hidden and workspace tabs lock du
     '', '', '', 0, '', '', '', // 8-14
     null, null, null, '', [], false, '', false, null, // 15-23
     'preview', 'desktop', false, true, // 24-27
-    false, true, null, // 28-30 showAllTabs, smartTabsConfig, motionState
+    null, // 28 motionState
     'design', 'design', null, null, null, // 28-32
     false, false, '', '', false, // 33-37
     [], false, [], false, // 38-41
@@ -849,7 +866,7 @@ test('opened App workspace stays mounted while hidden and workspace tabs lock du
     'demo', false, // 51-52 appOpenedSlug, appBusy
   ]
   function render(tab, opened, busy, studioBusy = '') {
-    const seeds = [...base]; seeds[24] = tab; seeds[51] = opened; seeds[52] = busy; seeds[12] = studioBusy
+    const seeds = [...base]; seeds[24] = tab; seeds[49] = opened; seeds[50] = busy; seeds[12] = studioBusy
     globalThis.React = { useState(initial) { return [seeds.length ? seeds.shift() : initial, () => {}] }, useRef(initial) { return { current: initial } }, useEffect() {}, createElement(type, props, ...children) { return { type, props: props || {}, children } } }
     globalThis.h = React.createElement
     return StudioView({ sessionId: 'chat' })
@@ -868,10 +885,11 @@ test('opened App workspace stays mounted while hidden and workspace tabs lock du
     const previewTab = find(busy, n => n.type === 'button' && n.children && n.children.includes('Preview'))
     assert.equal(previewTab.props.disabled, true)
     assert.equal(find(busy, n => n.type === 'input' && n.props.placeholder === 'new-project').props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('Create')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('Refresh')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('🗜 Export zip')).props.disabled, true)
-    assert.equal(find(busy, n => n.type === 'button' && n.children && n.children.includes('❄ Finish & freeze design')).props.disabled, true)
+    const button = (text) => find(busy, n => n.type === 'button' && flattenTree(n).includes(text))
+    assert.equal(button('Create').props.disabled, true)
+    assert.equal(button('Refresh').props.disabled, true)
+    assert.equal(button('Export zip').props.disabled, true)
+    assert.equal(button('Finish & freeze design').props.disabled, true)
     const otherBusy = render('app', 'demo', false, 'creating…')
     assert.equal(find(otherBusy, n => n.type === 'fieldset' && n.props.className === 'ds-workspace-app-controls').props.disabled, true)
     assert.equal(find(otherBusy, n => typeof n.type === 'function' && n.type.name === 'AppPanel').props.active, false)
@@ -913,7 +931,7 @@ test('style-created project selection waits for an App operation to finish', asy
     '', '', '', 0, '', '', '', // 8-14
     null, null, null, '', [], false, '', false, null, // 15-23
     'styles', 'desktop', false, true, // 24-27
-    false, true, null, // 28-30 showAllTabs, smartTabsConfig, motionState
+    null, // 28 motionState
     'design', 'design', null, null, null, // 28-32
     false, false, '', '', false, // 33-37
     [], false, [], false, // 38-41
@@ -1032,7 +1050,7 @@ test('settings make QaLens an explicit saved opt-in', async () => {
     checkbox.props.onChange({ target: { checked: true } })
     assert.equal(slots[3].qalens.enabled, true)
     assert.equal(calls.length, 0, 'toggling does not install, connect, or save')
-    const save = find(render(), n => n.type === 'button' && n.children && n.children.includes('Save changes'))
+    const save = find(render(), n => n.type === 'button' && flatten(n).includes('Save changes'))
     assert.equal(save.props.disabled, false)
     await save.props.onClick()
     assert.equal(calls.length, 1)
@@ -1056,7 +1074,7 @@ test('saving unrelated settings does not change a stale QaLens opt-in', async ()
   try {
     const label = find(render(), n => n.type === 'label' && flatten(n).includes('Review style'))
     find(label, n => n.type === 'select').props.onChange({ target: { value: 'balanced' } })
-    const save = find(render(), n => n.type === 'button' && n.children && n.children.includes('Save changes'))
+    const save = find(render(), n => n.type === 'button' && flatten(n).includes('Save changes'))
     await save.props.onClick()
     assert.equal('qalens' in calls[0].patch, false, 'an untouched stale opt-in must not be submitted')
     assert.equal(slots[3].qalens.enabled, false)
@@ -1217,4 +1235,3 @@ test('template gallery lists packs, reads a prompt and creates from one', async 
     globalThis.window = saved.window
   }
 })
-

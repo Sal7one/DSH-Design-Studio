@@ -100,6 +100,7 @@ function makeHarness() {
   const routes = []
   const sections = []
   const registeredTools = new Map()
+  const registeredSkills = new Map()
   const activations = []
   const parent = { id: 'session-1', session: { header: { cwd: '/work/project' } } }
   const streamed = []
@@ -121,6 +122,12 @@ function makeHarness() {
     },
     systemPrompt: {
       section(section) { sections.push(section); return () => {} },
+    },
+    skills: {
+      register(skill) {
+        registeredSkills.set(skill.name, skill)
+        return () => registeredSkills.delete(skill.name)
+      },
     },
     tools: {
       get(toolName) { return registeredTools.get(toolName) },
@@ -147,10 +154,9 @@ function makeHarness() {
       currentInitiator: () => parent,
       get: (id) => (id === parent.id ? parent : undefined),
       list: () => [parent],
-      roots: () => [parent],
     },
     subagents: {
-      list: () => ['spawn'],
+      getProvider: (name) => (name === 'spawn' ? { name: 'spawn' } : undefined),
       async startActivation(spec) {
         activations.push(spec)
         return {
@@ -178,7 +184,7 @@ function makeHarness() {
     },
     logger: { warn() {} },
   }
-  return { ctx, services, routes, sections, registeredTools, activations, parent, listeners, disposers, streamed }
+  return { ctx, services, routes, sections, registeredTools, registeredSkills, activations, parent, listeners, disposers, streamed }
 }
 
 test('host half registers current contracts and exercises the studio flow', async () => {
@@ -192,6 +198,17 @@ test('host half registers current contracts and exercises the studio flow', asyn
 
   assert.equal(harness.sections.length, 1)
   assert.equal(harness.sections[0].name, 'design-studio-routing')
+  assert.match(harness.sections[0].text, /does NOT require Creator mode/)
+  assert.match(harness.sections[0].text, /load `design-studio` before your first design action/)
+  assert.ok(harness.registeredSkills.has('design-studio'), 'the bundled design-studio skill is registered in the global layer without Creator mode')
+  const designSkill = harness.registeredSkills.get('design-studio')
+  assert.equal(designSkill.source, 'bundled')
+  assert.equal(designSkill.resourceBase.kind, 'directory')
+  assert.ok(designSkill.resourceBase.path.replace(/\\/g, '/').endsWith('/skills/design-studio'))
+  assert.ok(designSkill.path.replace(/\\/g, '/').endsWith('/skills/design-studio/SKILL.md'))
+  assert.ok(designSkill.content.startsWith('# Design Studio'), 'frontmatter is stripped from the registered skill body')
+  assert.match(designSkill.content, /Never invent file contents/)
+  assert.ok(harness.registeredSkills.has('qalens-integration'), 'the optional QaLens skill is also discoverable globally')
   assert.match(harness.sections[0].text, /http:\/\/127\.0\.0\.1:4567\/design-studio\/<slug>\/html\/index\.html/)
   assert.match(harness.sections[0].text, /DESIGN PHASE IS THE DEFAULT/)
   assert.match(harness.sections[0].text, /LGTM/)
@@ -290,14 +307,15 @@ test('host half registers current contracts and exercises the studio flow', asyn
   assert.equal(activation.provider, 'spawn')
   assert.equal(activation.delivery, 'caller')
   assert.equal(activation.label, 'design-agent:demo')
-  assert.equal(activation.request.parent, harness.parent)
-  assert.equal(activation.request.cwd, '/work/project/design-studio/demo')
-  assert.equal(activation.request.maxDepth, 1, 'the child is depth 1; 1 allows it and blocks grandchildren')
-  assert.ok(activation.request.signal instanceof AbortSignal)
-  assert.equal(activation.request.prompt.length, 1)
-  assert.match(activation.request.prompt[0].text, /You are the Design Studio design agent for design system "demo"/)
-  assert.match(activation.request.prompt[0].text, /Make it blue/)
-  assert.ok(!('persona' in activation.request), 'persona travels in the prompt, not a removed request field')
+  assert.equal(activation.parent, harness.parent)
+  assert.equal(activation.cwd, '/work/project/design-studio/demo')
+  assert.equal(activation.maxDepth, 1, 'the child is depth 1; 1 allows it and blocks grandchildren')
+  assert.ok(activation.signal instanceof AbortSignal)
+  assert.equal(activation.prompt.length, 1)
+  assert.match(activation.prompt[0].text, /You are the Design Studio design agent for design system "demo"/)
+  assert.match(activation.prompt[0].text, /Make it blue/)
+  assert.ok(!('request' in activation), 'DSH 0.3 task fields are flat; the removed nested request is not sent')
+  assert.ok(!('persona' in activation), 'persona travels in the prompt, not a removed request field')
 
   // With a vision-capable harness model, selected images are attached to the
   // child prompt instead of being described by OpenRouter first.
@@ -309,10 +327,10 @@ test('host half registers current contracts and exercises the studio flow', asyn
   assert.match(imageAgentResult, /design agent \(harness-spawn-agent\): done/)
   assert.equal(harness.activations.length, 2)
   const imageActivation = harness.activations[1]
-  assert.equal(imageActivation.request.prompt.length, 2)
-  assert.equal(imageActivation.request.prompt[0].type, 'text')
-  assert.equal(imageActivation.request.prompt[1].type, 'image')
-  assert.equal(imageActivation.request.prompt[1].attachment.attachmentId, 'att-1')
+  assert.equal(imageActivation.prompt.length, 2)
+  assert.equal(imageActivation.prompt[0].type, 'text')
+  assert.equal(imageActivation.prompt[1].type, 'image')
+  assert.equal(imageActivation.prompt[1].attachment.attachmentId, 'att-1')
 
   const history = JSON.parse(await tool.execute({ action: 'agent_history', slug: 'demo' }, exec))
   assert.ok(history.some((entry) => entry.role === 'operator' && entry.text === 'Make it blue'))
@@ -516,14 +534,13 @@ test('the template kit installs a finished screen with its prompt pack', async (
   const staticPack = listed.templates.find((t) => t.id === 'menu-tiles')
   assert.deepEqual(staticPack.motion, [], 'a static pack declares no cycles')
 
-  // Smart chrome is a config default and stays editable.
+  // The old smart-tabs switch was retired with the two-row tab rail.
   const cfg = JSON.parse(await tool.execute({ action: 'config' }, exec))
-  assert.equal(cfg.config.smartTabs, true, 'smart tabs default on')
+  assert.equal('smartTabs' in cfg.config, false, 'the removed smart-tabs switch is no longer in config')
   const savedCfg = JSON.parse(await tool.execute({ action: 'config_save', patch: { smartTabs: false } }, exec))
-  assert.equal(savedCfg.config.smartTabs, false)
+  assert.equal('smartTabs' in savedCfg.config, false, 'an old smartTabs patch is ignored')
   const cfgAfter = JSON.parse(await tool.execute({ action: 'config' }, exec))
-  assert.equal(cfgAfter.config.smartTabs, false, 'smart tabs can be turned off globally')
-  await tool.execute({ action: 'config_save', patch: { smartTabs: true } }, exec)
+  assert.equal('smartTabs' in cfgAfter.config, false, 'the retired switch stays out of saved config')
 
   const got = JSON.parse(await tool.execute({ action: 'template_get', template: 'sensor-climate' }, exec))
   assert.match(got.prompt, /Copy-paste prompt/)

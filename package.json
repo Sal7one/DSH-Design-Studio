@@ -1,6 +1,6 @@
 {
   "name": "@sal7one/dsh-design-studio",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "Persistent Design Studio plugin for DeepSeek Harness: the design_studio agent tool, a /design-studio live-preview route + JSON API, identity presets, an attributed 88-style design atlas, content-addressed edit history with undo/restore, OpenRouter vision review, a real harness-subagent design agent, a vision-first Settings page, a small-screen (466x466 round AMOLED / ESP32) design target with a round panel viewport, a shipped template kit (five starter screens with palettes, a sprite sheet and prompt packs), optional Compose Desktop and Android/Appium app targets, and the built-in Design Studio conversation tab. Zero runtime dependencies (plain JS, no install-time build step).",
   "type": "module",
   "main": "lib/index.js",
@@ -28,7 +28,8 @@
     "icon.svg",
     "docs/android-app-targets.md",
     "docs/QALENS_INTEGRATION.md",
-    "docs/compose-desktop.md"
+    "docs/compose-desktop.md",
+    "docs/ui-refresh-2.14"
   ],
   "license": "MIT",
   "author": "Sal7one",
@@ -60,12 +61,12 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.0-rc.2 <0.3.0"
+    "dsh": "^0.3.0-rc.5"
   },
   "scripts": {
     "build:client": "node scripts/bundle-client.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test tests/templates.test.mjs node --test tests/host.test.mjs tests/client.test.mjs tests/smart-chrome.test.mjs tests/hot-reload.test.mjs tests/appium.test.mjs tests/app-adapters.test.mjs tests/source-map.test.mjs tests/qalens-companion.test.mjs tests/android-change-draft.test.mjs tests/view-state.test.mjs tests/qalens-detect.test.mjs tests/qalens-tools.test.mjs tests/qalens-live.test.mjs"
+    "test": "node --test tests/templates.test.mjs tests/host.test.mjs tests/client.test.mjs tests/smart-chrome.test.mjs tests/hot-reload.test.mjs tests/appium.test.mjs tests/app-adapters.test.mjs tests/source-map.test.mjs tests/qalens-companion.test.mjs tests/android-change-draft.test.mjs tests/view-state.test.mjs tests/qalens-detect.test.mjs tests/qalens-tools.test.mjs tests/qalens-live.test.mjs"
   },
   "dsh": {
     "manifestVersion": 1,
