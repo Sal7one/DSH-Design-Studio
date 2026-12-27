@@ -4,6 +4,19 @@ All notable changes to `@sal7one/dsh-design-studio` are documented here.
 
 ## Unreleased
 
+- Support DSH 0.4.0-alpha.3 alongside 0.3. Add an isolated web-profile smoke
+  test and extract the catalog, queues, file listing and scaffolds into `lib/core`.
+- Serialize conflicting edits and shared metadata updates. Check durable
+  session storage before deleting legacy designs. Preserve frozen designs
+  during asset inspection and clear profile records on explicit deletion.
+- Poll visible tabs for design summaries, preserve per-conversation drafts,
+  and ignore stale responses. Fix Compose rendering, review verdicts and
+  application target selection.
+- Validate snapshot content before restoring, skip unchanged file writes,
+  reuse versioned asset metadata and guard page and asset deletions.
+- Isolate Appium sessions and QaLens operations, cancel pending device work
+  on teardown, and share bounded Compose source scans.
+
 - Give the agent the live app through QaLens, with no Appium: `qalens_screen`
   (screen outline with node ids, text, tags and actions), `qalens_shot` (masked
   screenshot as an image), `qalens_find` (QaLens XPath), `qalens_act` (tap, type

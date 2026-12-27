@@ -648,7 +648,9 @@ test('Appium disconnect waits for pending reads and discards stale UI results', 
     for (const child of (node.children || []).flat(Infinity)) { const found = find(child, fn); if (found) return found }
     return null
   }
-  globalThis.fetch = async (url) => {
+  let disconnectArgs
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith('studio.android.disconnect')) disconnectArgs = JSON.parse(options.body)
     const method = String(url).split('/').at(-1); requests.push(method)
     if (method === 'studio.android.shot' || method === 'studio.android.tree') {
       return await new Promise(resolve => { releases[method] = () => resolve({ ok: true, json: async () => ({ ok: true, data: method.endsWith('shot') ? { path: 'late.png', w: 10, h: 10 } : { nodes: [oldNode] } }) }) })
@@ -661,7 +663,6 @@ test('Appium disconnect waits for pending reads and discards stale UI results', 
     const panel = find(shell, n => typeof n.type === 'function' && n.type.name === 'AndroidPanel')
     globalThis.React = createReact(values); globalThis.h = React.createElement
     const tree = panel.type(panel.props)
-    refs[5].current = oldNode
     const refresh = find(tree, n => n.props && n.props.label === 'Refresh')
     const disconnect = find(tree, n => n.props && n.props.label === 'Disconnect')
     assert.ok(refresh && disconnect)
@@ -676,6 +677,7 @@ test('Appium disconnect waits for pending reads and discards stale UI results', 
     releases['studio.android.shot'](); releases['studio.android.tree']()
     await Promise.all([reading, stopping])
     assert(requests.includes('studio.android.disconnect'))
+    assert.deepEqual(disconnectArgs, { slug: 'demo' })
     assert.equal(values[1], null, 'late screenshot must not reappear')
     assert.deepEqual(values[2], [], 'late tree must not reappear')
     assert.equal(values[3], null, 'late selection must not reappear')
@@ -739,7 +741,7 @@ test('Appium refresh drops old screenshot and selection when the tree fails', as
     globalThis.React = react(['android']); globalThis.h = React.createElement
     const panel = find(AppPanel({ slug: 'demo' }), n => typeof n.type === 'function' && n.type.name === 'AndroidPanel')
     globalThis.React = react(values); globalThis.h = React.createElement
-    const tree = panel.type(panel.props); refs[5].current = node
+    const tree = panel.type(panel.props)
     await find(tree, n => n.props && n.props.label === 'Refresh').props.onClick()
     assert.equal(values[1], null)
     assert.deepEqual(values[2], [])
@@ -1234,4 +1236,35 @@ test('template gallery lists packs, reads a prompt and creates from one', async 
     globalThis.fetch = saved.fetch
     globalThis.window = saved.window
   }
+})
+
+test('picker captures original classes and cleans up all markers', async () => {
+  const { injectSelector } = await import('../lib/client/src/element-picker.js')
+  const handlers = new Map(), classes = new Set(['buy'])
+  const parent = { appendChild(el) { el.parentNode = this }, removeChild(el) { el.parentNode = null } }
+  const doc = {
+    head: parent, body: parent, documentElement: { clientWidth: 1000 },
+    defaultView: {
+      getComputedStyle: () => ({ getPropertyValue: () => '' }),
+      CSS: { escape: id => id.replace(':', '\\:') },
+    },
+    createElement: () => ({ style: {} }),
+    addEventListener: (name, fn) => handlers.set(name, fn),
+    removeEventListener: name => handlers.delete(name),
+  }
+  const target = {
+    nodeType: 1, tagName: 'BUTTON', ownerDocument: doc, id: 'cart:buy',
+    get className() { return [...classes].join(' ') },
+    classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
+    getBoundingClientRect: () => ({ x: 0, y: 0, width: 5, height: 5 }),
+  }
+  let payload
+  injectSelector({ contentDocument: doc }, selection => { payload = selection }, () => {})
+  handlers.get('mouseover')({ target, clientX: 2, clientY: 2 })
+  handlers.get('click')({ target, preventDefault() {}, stopPropagation() {} })
+  assert.deepEqual(payload.classes, ['buy'])
+  assert.equal(payload.cssPath, 'button#cart\\:buy')
+  doc.__dsSelCleanup()
+  assert.deepEqual([...classes], ['buy'])
+  assert.equal(handlers.size, 0)
 })

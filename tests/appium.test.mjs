@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { expandCommandArgv, gradleInvocation, normalizeCommandArgv, parseUiTree, routeTagCandidates, locatorFor } from "../lib/host/appium.js";
+import { createAppium, expandCommandArgv, gradleInvocation, normalizeCommandArgv, parseUiTree, routeTagCandidates, locatorFor } from "../lib/host/appium.js";
 
 const UIAUTOMATOR_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <hierarchy rotation="0">
@@ -92,4 +92,102 @@ test("generic commands are argv-only and expand placeholders", () => {
   assert.throws(() => normalizeCommandArgv(["make\nrm -rf /"], "buildCommand"), /invalid buildCommand/);
   assert.throws(() => normalizeCommandArgv(["make", ""], "buildCommand"), /invalid buildCommand/);
   assert.deepEqual(normalizeCommandArgv([], "buildCommand"), []);
+});
+
+function appiumFixture(t) {
+  const calls = [];
+  let session = 0;
+  t.mock.method(globalThis, "fetch", async (url, { method }) => {
+    const path = new URL(url).pathname;
+    calls.push(method + " " + path);
+    let value = {};
+    if (path === "/session") value = { sessionId: String(++session) };
+    if (path.endsWith("/source")) value = UIAUTOMATOR_XML;
+    return Response.json({ value });
+  });
+  const store = new Map();
+  const driver = createAppium({
+    readJson: async path => store.get(path),
+    writeJson: async (path, cfg) => store.set(path, structuredClone(cfg)),
+  });
+  t.after(() => driver.disconnect());
+  return { driver, calls };
+}
+
+test("concurrent connects share one session and a disconnect only stops its owner", async (t) => {
+  const { driver, calls } = appiumFixture(t);
+  const connected = await Promise.all([driver.connect("a"), driver.connect("a")]);
+  assert.equal(calls.filter(call => call === "POST /session").length, 1);
+  assert.equal(connected[0].session.id, connected[1].session.id);
+  await driver.disconnect("b");
+  assert.equal(calls.filter(call => call.startsWith("DELETE")).length, 0);
+  await driver.disconnect("a");
+  assert.equal(calls.filter(call => call.startsWith("DELETE")).length, 1);
+});
+
+test("Appium never selects or taps another project's cached tree", async (t) => {
+  const { driver, calls } = appiumFixture(t);
+  await driver.tree("a");
+  await assert.rejects(driver.select("b", { index: 1 }), /tree/);
+  await assert.rejects(driver.tap("b", { index: 1 }), /tree/);
+  assert.equal(calls.filter(call => call.includes("actions")).length, 0);
+  assert.equal((await driver.select("a", { index: 1 })).node.resourceId, "HOME_TITLE");
+});
+
+test("Appium serializes tree requests across session replacement", async (t) => {
+  const { driver, calls } = appiumFixture(t);
+  const [first, second] = await Promise.all([driver.tree("a"), driver.tree("b")]);
+  assert.equal(first.session.slug, "a");
+  assert.equal(second.session.slug, "b");
+  assert.deepEqual(calls, ["POST /session", "GET /session/1/source", "DELETE /session/1", "POST /session", "GET /session/2/source"]);
+});
+
+test("Appium bounds pending requests and accepts new work once drained", async (t) => {
+  const { driver } = appiumFixture(t);
+  const pending = Array.from({ length: 32 }, () => driver.hover("a", { index: 0 }));
+  await assert.rejects(driver.tree("a"), /busy/);
+  await Promise.all(pending);
+  assert.equal((await driver.connect("a")).session.slug, "a");
+});
+
+test("a changed Appium target releases the previous session and preserves build defaults", async (t) => {
+  const { driver, calls } = appiumFixture(t);
+  const defaults = await driver.config("a");
+  assert.equal(defaults.buildTask, ":app:assembleDebug");
+  assert.equal(defaults.apkPath, "app/build/outputs/apk/debug/app-debug.apk");
+  await driver.connect("a");
+  await driver.saveConfig("a", { projectRoot: "/tmp/android" });
+  assert.deepEqual(calls, ["POST /session"]);
+  await driver.saveConfig("a", { capabilities: { "appium:appPackage": "com.example.next" } });
+  assert.deepEqual(calls, ["POST /session", "DELETE /session/1"]);
+});
+
+test("driver disposal cancels active work, rejects queued requests and closes only the current session", async (t) => {
+  const requested = Promise.withResolvers();
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, { method, signal }) => {
+    calls.push(method + " " + new URL(url).pathname);
+    if (url.endsWith("/source")) {
+      requested.resolve();
+      await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    }
+    return Response.json({ value: { sessionId: "1" } });
+  });
+  const driver = createAppium({ readJson: async () => null });
+  const first = driver.tree("a");
+  const queued = driver.connect("b");
+  await requested.promise;
+  await Promise.all([driver.dispose(), assert.rejects(first, /abort/i), assert.rejects(queued, /disposed/)]);
+  await assert.rejects(driver.connect("a"), /disposed/);
+  assert.deepEqual(calls, ["POST /session", "GET /session/1/source", "DELETE /session/1"]);
+});
+
+test("Appium rejects an oversized hierarchy during streaming", async (t) => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url.endsWith("/source")) return new Response(new Uint8Array(8 * 1024 * 1024 + 1));
+    return Response.json({ value: { sessionId: "1" } });
+  });
+  const driver = createAppium({ readJson: async () => null });
+  t.after(() => driver.dispose());
+  await assert.rejects(driver.tree("a"), /too large/);
 });

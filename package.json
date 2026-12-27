@@ -23,6 +23,7 @@
     "skills",
     "scripts",
     "docs/design-studio-handbook.md",
+    "docs/engineering-review.md",
     "docs/device-ui-reconstruction.md",
     "locale/*.json",
     "icon.svg",
@@ -61,12 +62,13 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || 0.4.0-alpha.3"
   },
   "scripts": {
     "build:client": "node scripts/bundle-client.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test tests/templates.test.mjs tests/host.test.mjs tests/client.test.mjs tests/smart-chrome.test.mjs tests/hot-reload.test.mjs tests/appium.test.mjs tests/app-adapters.test.mjs tests/source-map.test.mjs tests/qalens-companion.test.mjs tests/android-change-draft.test.mjs tests/view-state.test.mjs tests/qalens-detect.test.mjs tests/qalens-tools.test.mjs tests/qalens-live.test.mjs"
+    "smoke:dsh": "node scripts/smoke-dsh.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dsh": {
     "manifestVersion": 1,

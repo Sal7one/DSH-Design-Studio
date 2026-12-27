@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Dependency-free release checks: manifest shape, packaged files, syntax, and
 // the two invariants that broke past installs (private:true, bad client injects).
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +36,7 @@ check(pkg.main === 'lib/index.js', 'main points at lib/index.js')
 check(pkg.license === 'MIT', 'license is declared')
 check(typeof pkg.repository?.url === 'string' && pkg.repository.url.includes('DSH-Design-Studio'), 'repository URL is declared')
 check(typeof pkg.engines?.node === 'string', 'engines.node is declared')
-check(pkg.engines?.dsh === '^0.3.0-rc.5', 'engines.dsh targets the current 0.3 harness line')
+check(pkg.engines?.dsh === '^0.3.0-rc.5 || 0.4.0-alpha.3', 'engines.dsh includes the supported 0.3 line and tested 0.4 alpha')
 
 check(pkg.dsh?.manifestVersion === 1, 'dsh.manifestVersion is 1')
 check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch is the bundle patch')
@@ -65,19 +65,23 @@ let iconBytes = 0
 try { iconBytes = statSync(join(root, 'icon.svg')).size } catch {}
 check(iconBytes > 0 && iconBytes <= 256 * 1024, 'icon.svg exists and is within 256 KiB')
 
-const hostFiles = ['lib/index.js', 'lib/host/constants.js', 'lib/host/util.js', 'lib/host/node-io.js', 'lib/host/config.js', 'lib/host/vision.js', 'lib/host/preview.js', 'lib/host/presets.js', 'lib/host/assets.js', 'lib/host/history.js', 'lib/host/styles.js', 'lib/host/pages.js']
+function modulesIn(dir) {
+  return readdirSync(join(root, dir)).filter(file => file.endsWith('.js')).sort().map(file => dir + '/' + file)
+}
+
+const hostFiles = ['lib/index.js', ...modulesIn('lib/core'), ...modulesIn('lib/host')]
 const host = hostFiles.map((file) => readFileSync(join(root, file), 'utf8')).join('\n')
 const client = readFileSync(join(root, 'lib/client.js'), 'utf8')
 const settingsSource = readFileSync(join(root, 'lib/client/src/settings.js'), 'utf8')
-const clientSources = ['runtime.js', 'view-state.js', 'ui-v3.js', 'styles.js', 'labels.js', 'primitives.js', 'api.js', 'element-picker.js', 'scaled-preview.js', 'assets-modal.js', 'history.js', 'style-atlas.js', 'studio-view.js', 'settings.js', 'index.js']
+const clientSources = modulesIn('lib/client/src')
 for (const file of hostFiles) {
   check(statSync(join(root, file)).size > 0, 'host module exists: ' + file)
 }
 for (const file of clientSources) {
-  check(statSync(join(root, 'lib/client/src', file)).size > 0, 'client source exists: ' + file)
+  check(statSync(join(root, file)).size > 0, 'client source exists: ' + file)
 }
 const bareImports = [...host.matchAll(/^\s*import\s+[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1])
-check(bareImports.every((spec) => spec.startsWith('node:') || spec.startsWith('./')), 'host imports only Node builtins and local modules (zero runtime dependencies)')
+check(bareImports.every((spec) => spec.startsWith('node:') || spec.startsWith('./') || spec.startsWith('../')), 'host imports only Node builtins and local modules (zero runtime dependencies)')
 check(!/\bsubagentsSvc\.start\s*\(/.test(host), 'host uses the current startActivation contract, not the removed start()')
 check(!/\bexec\.agent\.sessionId\b/.test(host), 'host uses Agent.id, not the removed Agent.sessionId')
 check(!/\bcurl -sS|\bscreencapture -x|\bbase64 -d|\bsh -c/.test(host), 'host has no shell/curl/base64/screencapture dependency')
@@ -109,7 +113,7 @@ check(client.startsWith('// GENERATED FILE'), 'lib/client.js is the generated bu
   check(bundle.status === 0, 'client bundle is up to date (run npm run build:client)' + (bundle.status === 0 ? '' : '\n' + (bundle.stderr || '')))
 }
 
-for (const file of hostFiles.concat(['lib/client.js', 'lib/client/src/history.js', 'lib/client/src/style-atlas.js', 'lib/client/src/settings.js', 'lib/client/src/studio-view.js', 'scripts/check.mjs'])) {
+for (const file of [...hostFiles, ...clientSources, 'lib/client.js', 'scripts/check.mjs', 'scripts/smoke-dsh.mjs']) {
   const run = spawnSync(process.execPath, ['--check', join(root, file)], { encoding: 'utf8' })
   check(run.status === 0, 'syntax: ' + file + (run.status === 0 ? '' : '\n' + (run.stderr || '')))
 }

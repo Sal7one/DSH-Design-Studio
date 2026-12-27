@@ -129,3 +129,15 @@ test("source search finds tags, constants, templates and string resources, never
   assert.deepEqual([resource.origin, resource.line, resource.resource.name], ["string-resource", 5, "total_label"]);
   assert.deepEqual((await searchSource(root, { texts: ["Nothing like this"] })).candidates, []);
 });
+
+test("source search handles adjacent placeholders and escaped literal percentages", async (t) => {
+  const root = await project(t, {
+    "Home.kt": 'fun Home() {\n Text("Total ${a}${b}!")\n Text(stringResource(R.string.rate))\n}',
+    "res/values/messages.xml": '<resources><string name="rate">Rate %1$d%%</string></resources>',
+  });
+  const lookup = async text => (await searchSource(root, { texts: [text] })).candidates.map(c => c.line);
+  assert.deepEqual(await lookup("Total 12!"), [2]);
+  assert.deepEqual(await lookup("Total 1!"), []);
+  assert.deepEqual(await lookup("Rate 20%"), [3]);
+  assert.deepEqual(await lookup("Rate 20x"), []);
+});

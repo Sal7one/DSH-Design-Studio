@@ -1,191 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, inject as injectedServices, name } from '../lib/index.js'
-
-// A tiny virtual filesystem with the exact `fs` contract the plugin uses.
-function makeFs() {
-  const files = new Map()
-  let rev = 0
-  const base = '/work'
-  const normalize = (p) => {
-    const abs = p.startsWith('/') ? p : base + '/' + p
-    const parts = []
-    for (const seg of abs.split('/')) {
-      if (!seg || seg === '.') continue
-      if (seg === '..') parts.pop()
-      else parts.push(seg)
-    }
-    return '/' + parts.join('/')
-  }
-  const absOf = (p, cwd) => normalize(p.startsWith('/') ? p : (cwd || base) + '/' + p)
-  const target = (path) => ({ targetKey: path, displayPath: path })
-  const isDir = (path) => [...files.keys()].some((p) => p.startsWith(path + '/'))
-  return {
-    files,
-    async resolve(path, opts) { return target(absOf(path, opts && opts.cwd)) },
-    processPath(t) { return t.targetKey },
-    contains(parent, child) {
-      return child.targetKey === parent.targetKey || child.targetKey.startsWith(parent.targetKey + '/')
-    },
-    async stat(t) {
-      const f = files.get(t.targetKey)
-      if (f) return { type: 'file', version: 'v' + f.rev, size: f.content.length }
-      if (isDir(t.targetKey)) return { type: 'directory', version: 'v0' }
-      return undefined
-    },
-    async listDir(t) {
-      const prefix = t.targetKey.replace(/\/+$/, '') + '/'
-      const entries = new Map()
-      for (const [p, f] of files) {
-        if (!p.startsWith(prefix)) continue
-        const rest = p.slice(prefix.length)
-        if (!rest) continue
-        const first = rest.split('/')[0]
-        if (rest.includes('/')) {
-          if (!entries.has(first)) entries.set(first, { name: first, type: 'directory', target: target(prefix + first), version: 'v0' })
-        } else {
-          entries.set(first, { name: first, type: 'file', target: target(p), version: 'v' + f.rev, size: f.content.length })
-        }
-      }
-      return [...entries.values()].sort((a, b) => (a.name < b.name ? -1 : 1))
-    },
-    async readText(t) {
-      const f = files.get(t.targetKey)
-      if (!f) throw new Error('ENOENT ' + t.targetKey)
-      return f.content
-    },
-    async readBytes(t, _signal, maxBytes) {
-      const f = files.get(t.targetKey)
-      if (!f) throw new Error('ENOENT ' + t.targetKey)
-      const bytes = Buffer.from(f.content, 'utf8')
-      if (bytes.length > maxBytes) throw new Error('too large')
-      return new Uint8Array(bytes)
-    },
-    async writeText(t, content) {
-      const existed = files.has(t.targetKey)
-      const f = { content, rev: ++rev }
-      files.set(t.targetKey, f)
-      return { operation: existed ? 'update' : 'create', version: 'v' + f.rev, before: null, after: content }
-    },
-  }
-}
-
-function makeSubprocess(fs) {
-  const calls = []
-  return {
-    calls,
-    async resolveExecutable(command) { return '/usr/bin/' + command },
-    spawn(spec) {
-      calls.push(spec)
-      if (spec.argv[1] === '-e' && spec.argv[2].includes('fs.rmSync(p')) {
-        for (const root of spec.argv.slice(3)) {
-          for (const path of fs.files.keys()) if (path === root || path.startsWith(root + '/')) fs.files.delete(path)
-        }
-      }
-      return {
-        done: Promise.resolve({ exitCode: 0, signal: null }),
-        collected: {
-          stdout: { readFrom: () => ({ text: '', lossy: false }) },
-          stderr: { readFrom: () => ({ text: '', lossy: false }) },
-        },
-        terminate() {},
-      }
-    },
-  }
-}
-
-function makeHarness() {
-  const fs = makeFs()
-  const subprocess = makeSubprocess(fs)
-  const routes = []
-  const sections = []
-  const registeredTools = new Map()
-  const registeredSkills = new Map()
-  const activations = []
-  const parent = { id: 'session-1', session: { header: { cwd: '/work/project' } } }
-  const streamed = []
-
-  const services = {
-    fs,
-    subprocess,
-    attachments: {
-      async saveImage(input) {
-        return { attachmentId: 'att-1', mediaType: input.mediaType, bytes: input.data.length, width: 1, height: 1 }
-      },
-    },
-    agentDefaultModel: {
-      currentSelection: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }),
-    },
-    webServer: {
-      getOrigin: () => 'http://127.0.0.1:4567',
-      register(route) { routes.push(route); return () => {} },
-    },
-    systemPrompt: {
-      section(section) { sections.push(section); return () => {} },
-    },
-    skills: {
-      register(skill) {
-        registeredSkills.set(skill.name, skill)
-        return () => registeredSkills.delete(skill.name)
-      },
-    },
-    tools: {
-      get(toolName) { return registeredTools.get(toolName) },
-      register(definition) { registeredTools.set(definition.name, definition); return () => registeredTools.delete(definition.name) },
-    },
-    llm: {
-      listProviders: () => [{ id: 'deepseek-account' }],
-      async resolveModelInfo() { return { inputModalities: ['text', 'image'] } },
-      stream(options) {
-        streamed.push(options)
-        return (async function* () {
-          yield { type: 'text-delta', text: 'VERDICT: GOOD — warm sand, clear hierarchy.' }
-          yield { type: 'finish', reason: { kind: 'stop' } }
-        })()
-      },
-    },
-    credentials: {
-      describe: async () => ({ configured: false, writable: true }),
-      resolve: async () => undefined,
-      set: async () => {},
-      unset: async () => {},
-    },
-    agents: {
-      currentInitiator: () => parent,
-      get: (id) => (id === parent.id ? parent : undefined),
-      list: () => [parent],
-    },
-    subagents: {
-      getProvider: (name) => (name === 'spawn' ? { name: 'spawn' } : undefined),
-      async startActivation(spec) {
-        activations.push(spec)
-        return {
-          childId: 'child-1',
-          result: Promise.resolve({ output: [{ type: 'text', text: 'done' }], stopReason: 'completed' }),
-          dispose: async () => {},
-        }
-      },
-    },
-  }
-
-  const listeners = new Map()
-  const disposers = []
-  const ctx = {
-    ...services,
-    get(serviceName) { return services[serviceName] },
-    effect(callback) {
-      const disposer = callback()
-      if (typeof disposer === 'function') disposers.push(disposer)
-      return disposer
-    },
-    on(eventName, listener) {
-      listeners.set(eventName, listener)
-      return () => listeners.delete(eventName)
-    },
-    logger: { warn() {} },
-  }
-  return { ctx, services, routes, sections, registeredTools, registeredSkills, activations, parent, listeners, disposers, streamed }
-}
+import { createNodeIo } from '../lib/host/node-io.js'
+import { makeFs, makeSubprocess, makeHarness } from './support/harness.mjs'
 
 test('host half registers current contracts and exercises the studio flow', async () => {
   const harness = makeHarness()
@@ -988,4 +805,259 @@ test('disabling QaLens stops an owned sidecar without affecting independent tool
     if (oldPython === undefined) delete process.env.DSH_QALENS_PYTHON; else process.env.DSH_QALENS_PYTHON = oldPython
     await rm(checkout, { recursive: true, force: true })
   }
+})
+
+// Exercise the storage domains through the same tool, including native DSH
+// binary writes. Keep bytes exact in memory so restores cover non-text files.
+async function storageFixture() {
+  const harness = makeHarness()
+  const { fs, subprocess } = harness.services
+  const root = '/work/project/design-studio/'
+  const design = root + 'sample/'
+  const history = root + '_studio/history/sample/'
+  const reads = []
+  const writes = []
+  const readBytes = fs.readBytes
+  fs.readBytes = async (target, ...args) => {
+    reads.push(target.targetKey)
+    return readBytes(target, ...args)
+  }
+  fs.writeBytes = async (target, bytes, expected) => {
+    writes.push(target.targetKey)
+    const info = await fs.stat(target)
+    if (expected?.kind === 'createIfAbsent') assert.equal(info, undefined)
+    if (expected?.kind === 'replaceIfVersion') assert.equal(info?.version, expected.version)
+    return fs.writeText(target, Buffer.from(bytes))
+  }
+  const spawn = subprocess.spawn
+  subprocess.spawn = (spec) => {
+    if (spec.argv[1] === '-e' && spec.argv[2].includes('base64')) {
+      const target = { targetKey: spec.argv[3] }
+      const bytes = Buffer.from(spec.stdio.stdin.data, 'base64')
+      return { ...spawn(spec), done: fs.writeBytes(target, bytes).then(() => ({ exitCode: 0 })) }
+    }
+    return spawn(spec)
+  }
+  const readText = fs.readText
+  fs.readText = async (target) => String(await readText(target))
+  apply(harness.ctx)
+  const tool = harness.registeredTools.get('design_studio')
+  const call = (action, args = {}) => tool.execute({ action, slug: 'sample', ...args }, { agent: harness.parent })
+  await call('create')
+  const write = async (path, text) => fs.writeText(await fs.resolve(path), text)
+  const read = async (path) => fs.readText(await fs.resolve(path))
+  const json = async (path) => JSON.parse(await read(path))
+  return { call, fs, subprocess, design, history, read, write, json, writes, reads }
+}
+
+test('binary writes prefer the native DSH method and never retry failed version guards', async () => {
+  const fs = makeFs()
+  const subprocess = makeSubprocess(fs)
+  const io = createNodeIo({ fs, subprocess })
+  const bytes = Buffer.from([0xff, 0, 1])
+  const create = { kind: 'createIfAbsent' }
+  fs.writeBytes = async (target, value, expected) => {
+    assert.equal(target.targetKey, '/work/asset')
+    assert.equal(value, bytes)
+    assert.equal(expected, create)
+    return { version: 'v1' }
+  }
+  assert.deepEqual(await io.writeBytes('/work/asset', bytes, create), { version: 'v1' })
+  fs.writeBytes = async () => { throw Object.assign(new Error('stale'), { code: 'FS_STALE_VERSION' }) }
+  await assert.rejects(() => io.writeBytes('/work/asset', bytes), /stale/)
+  assert.equal(subprocess.calls.length, 0)
+  delete fs.writeBytes
+  await io.writeBytes('/work/asset', bytes, create)
+  assert.equal(subprocess.calls[0].stdio.stdin.data, bytes.toString('base64'))
+  assert.equal(subprocess.calls[0].argv.at(-1), 'wx')
+})
+
+test('history saves unchanged versions without re-reading files or rewriting the tree', async () => {
+  const { call, fs, design, history, reads, writes, write, json } = await storageFixture()
+  const [first] = (await json(history + 'index.json')).snapshots
+  const tree = history + 'trees/' + first.tree + '.json'
+  const version = fs.files.get(tree).rev
+  reads.length = writes.length = 0
+  await call('snapshot_save')
+  assert.equal(fs.files.get(tree).rev, version)
+  assert.deepEqual(reads.filter(path => path.startsWith(design)), [])
+  assert.deepEqual(writes, [])
+  await write(design + 'css/style.css', 'body { color: red }')
+  await call('snapshot_save')
+  assert.deepEqual(reads.filter(path => path.startsWith(design)), [design + 'css/style.css'])
+  assert.equal(writes.length, 1)
+})
+
+test('undo restores only changed files, keeps the future branch and leaves previews alone', async () => {
+  const { call, fs, design, writes, write, read } = await storageFixture()
+  const css = design + 'css/style.css'
+  const saved = await read(css)
+  await write(css, 'body { color: red }')
+  await write(design + 'assets/files/data.bin', Buffer.from([0, 0xff, 4]))
+  await write(design + 'assets/images/preview-123.png', 'preview')
+  await call('snapshot_save')
+  const branch = JSON.parse(await call('history')).head
+  writes.length = 0
+  await call('snapshot_undo')
+  assert.equal(await read(css), saved)
+  assert.deepEqual(writes.filter(path => path.startsWith(design)), [css])
+  assert.equal(fs.files.has(design + 'assets/files/data.bin'), false)
+  assert.equal(await read(design + 'assets/images/preview-123.png'), 'preview')
+  await call('snapshot_restore', { snapshotId: branch })
+  assert.equal(await read(css), 'body { color: red }')
+  assert.deepEqual(fs.files.get(design + 'assets/files/data.bin').content, Buffer.from([0, 0xff, 4]))
+})
+
+test('restore checks tree and blob integrity before overwriting or removing live files', async () => {
+  const { call, fs, design, history, writes, write, read, json } = await storageFixture()
+  const [first] = (await json(history + 'index.json')).snapshots
+  const treePath = history + 'trees/' + first.tree + '.json'
+  const tree = await json(treePath)
+  const last = tree.entries.at(-1)
+  await write(design + tree.entries[0].path, 'new first')
+  await write(design + last.path, 'new last')
+  await write(design + 'extra.txt', 'must survive')
+  await call('snapshot_save')
+  const head = JSON.parse(await call('history')).head
+  const restore = () => call('snapshot_restore', { snapshotId: first.id })
+  const blob = history + 'objects/' + last.hash
+  writes.length = 0
+  await write(treePath, JSON.stringify({ ...tree, entries: [] }))
+  await assert.rejects(restore, /tree/i)
+  await write(treePath, JSON.stringify(tree))
+  await write(blob, 'x'.repeat(last.size))
+  await assert.rejects(restore, /blob/i)
+  fs.files.delete(blob)
+  await assert.rejects(restore, /missing|ENOENT/i)
+  assert.equal(await read(design + tree.entries[0].path), 'new first')
+  assert.equal(await read(design + last.path), 'new last')
+  assert.equal(await read(design + 'extra.txt'), 'must survive')
+  assert.deepEqual(writes.filter(path => path.startsWith(design)), [])
+  assert.equal(JSON.parse(await call('history')).head, head)
+})
+
+test('invalid history metadata is never silently overwritten with an empty baseline', async () => {
+  const { call, history, write, read } = await storageFixture()
+  const index = history + 'index.json'
+  await write(index, '{"snapshots":"bad"}')
+  await assert.rejects(() => call('snapshot_save'), /index/i)
+  assert.equal(await read(index), '{"snapshots":"bad"}')
+})
+
+test('page creation preflights all paths and deletion cannot follow a modified manifest into shared files', async () => {
+  const { call, fs, design, read, write, json } = await storageFixture()
+  await write(design + 'js/pages/old.js', 'already written')
+  await assert.rejects(() => call('page_create', { pageId: 'old' }), /exists/)
+  assert.equal(await read(design + 'js/pages/old.js'), 'already written')
+  assert.equal(fs.files.has(design + 'pages/old.html'), false)
+  await call('page_create', { pageId: 'details' })
+  const manifest = design + '_studio/pages.json'
+  const data = await json(manifest)
+  data.pages.find(p => p.id === 'details').css = 'css'
+  await write(manifest, JSON.stringify(data))
+  await assert.rejects(() => call('page_delete', { pageId: 'details' }), /invalid|unexpected/)
+  assert.ok(fs.files.has(design + 'css/token.css'))
+  assert.ok(fs.files.has(design + 'pages/details.html'))
+})
+
+test('asset deletes reject directories and uploads handle stale duplicates and reserved preview names', async () => {
+  const { call, fs, design, read, write } = await storageFixture()
+  const upload = (name, text) => call('asset_upload', { name, dataUrl: 'data:application/octet-stream;base64,' + Buffer.from(text).toString('base64') })
+  await upload('photo.png', 'first')
+  await assert.rejects(() => call('asset_delete', { path: 'assets/images' }), /file/)
+  const path = design + 'assets/images/photo.png'
+  assert.equal(await read(path), 'first')
+  fs.files.delete(path)
+  assert.match(await upload('photo.png', 'first'), /asset added: assets\/images\/photo.png/)
+  await write(path, 'other')
+  assert.match(await upload('photo.png', 'first'), /asset added: assets\/images\/photo-/)
+  assert.equal(await read(path), 'other')
+  await upload('preview.png', 'user image')
+  const assets = JSON.parse(await call('asset_list'))
+  assert.equal(assets.length, 3)
+  assert.ok(assets.every(asset => !/^preview(-\d+)?\.png$/.test(asset.name)))
+})
+
+test('custom styles round-trip exact CSS without listing full token files', async () => {
+  const { call, design, read, write } = await storageFixture()
+  const path = design + 'css/token.css'
+  const saved = ':root { --accent: blue; }\n'
+  await write(path, saved)
+  await call('style_save', { name: 'User Theme' })
+  await write(path, ':root { --accent: red; }')
+  await call('style_apply', { styleId: 'user-theme' })
+  assert.equal(await read(path), saved)
+  const list = JSON.parse(await call('style_list'))
+  assert.equal(list.count, list.builtinCount + 1)
+  assert.equal(list.styles.length, list.count)
+})
+
+test('asset scans reuse versioned files and fall back to reading when provider versions are absent', async () => {
+  const { call, fs, design, write, reads } = await storageFixture()
+  for (let i = 0; i < 200; i++) await write(design + 'assets/files/' + i + '.txt', 'one')
+  const list = async () => {
+    reads.length = 0
+    const assets = JSON.parse(await call('asset_list'))
+    assert.equal(assets.length, 200)
+    return assets.find(asset => asset.name === '17.txt').hash
+  }
+  const before = await list()
+  assert.equal(reads.length, 200)
+  assert.equal(await list(), before)
+  assert.equal(reads.length, 0)
+  const changed = design + 'assets/files/17.txt'
+  await write(changed, 'two')
+  assert.notEqual(await list(), before)
+  assert.deepEqual(reads, [changed])
+  const listDir = fs.listDir
+  fs.listDir = async target => (await listDir(target)).map(entry => ({ ...entry, version: undefined }))
+  await list()
+  assert.equal(reads.length, 200)
+})
+
+test('snapshot capture cannot traverse directory aliases or follow linked files outside the design', async () => {
+  const { call, fs, design, reads } = await storageFixture()
+  const listDir = fs.listDir
+  const inject = (type, target) => {
+    let injected = false
+    fs.listDir = async dir => {
+      const entries = await listDir(dir)
+      if (!injected && dir.targetKey === design + 'css') {
+        entries.push({ name: 'alias', type, target })
+        injected = true
+      }
+      return entries
+    }
+  }
+  inject('directory', await fs.resolve(design))
+  await assert.rejects(() => call('snapshot_save'), /symbolic link/)
+  inject('file', await fs.resolve('/work/outside'))
+  await assert.rejects(() => call('snapshot_save'), /symbolic link/)
+  assert.equal(reads.includes('/work/outside'), false)
+})
+
+test('vision distinguishes an explicit POOR verdict from invalid output and transport failures', async () => {
+  const { createVision } = await import('../lib/host/vision.js')
+  let output = 'VERDICT: POOR — Text overlaps.'
+  let saved
+  const vision = createVision({
+    llm: { async *stream() { yield { type: 'text-delta', text: output } } },
+    attachments: { async saveImage() { return {} } },
+    harnessVisionInfo: async () => ({ available: true, model: 'fixture', provider: 'test' }),
+    loadConfig: async () => ({ visionTransport: 'harness' }),
+    writeJson: async (_path, review) => { saved = review },
+  })
+  const review = () => vision.visionReview({ slug: 'sample', image: 'data:image/png;base64,AQ==', brief: 'test' })
+  const poor = await review()
+  assert.equal(poor.ok, false)
+  assert.equal(poor.verdict, 'POOR')
+  assert.equal(poor.notes, 'Text overlaps.')
+  assert.equal(saved.verdict, 'POOR')
+  output = 'I cannot tell if the design is good.'
+  assert.equal((await review()).verdict, undefined)
+  output = ''
+  assert.equal((await review()).verdict, undefined)
+  assert.equal(saved.verdict, 'POOR')
+  output = 'VERDICT: GOOD — Readable type.'
+  assert.equal((await review()).verdict, 'GOOD')
 })

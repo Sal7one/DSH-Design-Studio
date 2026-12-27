@@ -78,11 +78,14 @@ function fakeServer(overrides) {
       return;
     }
     if (msg.method === "tools/list") {
+      if (o.status) return reply({ tools: [{ name: "status" }] });
       reply({ tools: [{ name: "reload" }, { name: "take_screenshot" }, { name: "get_semantic_tree" }, { name: "get_logs" }] });
       return;
     }
     if (msg.method === "tools/call") {
       const name = msg.params && msg.params.name;
+      if (name === "status") return o.status(reply);
+      if (name === "get_logs" && o.logs) return o.logs(msg.id, reply);
       if (name === "reload") return reply({ content: [{ type: "text", text: "reloaded 3 classes" }] });
       if (name === "take_screenshot") return reply({ content: [{ type: "image", data: PNG_1X1, mimeType: "image/png" }, { type: "text", text: "window: main" }] });
       if (name === "get_semantic_tree") return reply({ content: [{ type: "text", text: '{"name":"root","bounds":{"w":390,"h":844}}' }] });
@@ -198,4 +201,57 @@ test("times out cleanly when the MCP server never answers initialize", async () 
     await hot.stop();
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("an immediate stop cancels startup before Gradle can spawn", async (t) => {
+  const paths = makeRoot();
+  const { hot, spawned } = makeBridge(paths);
+  t.after(async () => { await hot.stop(); rmSync(paths.root, { recursive: true, force: true }); });
+  const starting = hot.start();
+  await hot.stop();
+  await assert.rejects(starting, /stopped|cancelled/);
+  assert.equal(spawned.length, 0);
+});
+
+test("stopping a pending app readiness probe cannot launch an orphan run task", async (t) => {
+  const paths = makeRoot();
+  const probe = Promise.withResolvers();
+  const { hot, spawned } = makeBridge({ ...paths, config: { runTask: "hotRunDesktop" }, overrides: { status: () => probe.resolve() } });
+  t.after(async () => { await hot.stop(); rmSync(paths.root, { recursive: true, force: true }); });
+  const starting = hot.start();
+  await probe.promise;
+  const state = hot.status({ app: { project: paths.project } }).state;
+  const cancelled = assert.rejects(starting, /stopped|cancelled/);
+  await hot.stop();
+  await cancelled;
+  assert.equal(state, "starting");
+  assert.equal(spawned.length, 1);
+});
+
+test("MCP accepts large JSON lines, split Unicode and simultaneous server requests", async (t) => {
+  const paths = makeRoot();
+  const large = "x".repeat(2 * 1024 * 1024);
+  const { hot, fake } = makeBridge({ ...paths, overrides: {
+    logs(id) {
+      fake.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, method: "ping" }) + "\n");
+      const line = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "سلام" + large }] } }) + "\n");
+      const split = line.indexOf("سلام") + 1;
+      fake.stdout.write(line.subarray(0, split));
+      fake.stdout.write(line.subarray(split));
+    },
+  } });
+  t.after(async () => { await hot.stop(); rmSync(paths.root, { recursive: true, force: true }); });
+  assert.ok((await hot.logs()) === "سلام" + large);
+});
+
+test("a failed MCP pipe rejects pending calls and marks the session unusable", async (t) => {
+  const paths = makeRoot();
+  const requested = Promise.withResolvers();
+  const { hot, fake } = makeBridge({ ...paths, overrides: { logs: () => requested.resolve() } });
+  t.after(async () => { await hot.stop(); rmSync(paths.root, { recursive: true, force: true }); });
+  const result = hot.logs();
+  await requested.promise;
+  fake.stdin.emit("error", new Error("broken pipe"));
+  await assert.rejects(result, /broken pipe/);
+  assert.equal(hot.status({ app: { project: paths.project } }).state, "error");
 });

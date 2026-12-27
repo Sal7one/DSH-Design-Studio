@@ -27,13 +27,15 @@ async function workbench() {
     const id = state.connectionId;
     switch (req.url) {
       case "/api/snapshot": return reply(200, { ok: true, connectionId: id, ...SCREENS[state.screen] });
-      case "/api/selectors": return reply(200, { ok: true, connectionId: id, suggestions: [{ title: "Test tag", xpath: "//node[@tag='pay']", matches: 1, stability: "tag" }] });
+      case "/api/selectors":
+        if (state.reconnect) state.connectionId = "conn-2";
+        return reply(200, { ok: true, connectionId: id, suggestions: [{ title: "Test tag", xpath: "//node[@tag='pay']", matches: 1, stability: "tag" }] });
       case "/api/component": return reply(200, { ok: true, document: { content: { activity: "com.example.bank.MainActivity", viewport: { density: 2.625 } } } });
       case "/api/command":
         state.commands.push(body);
         if (body.xpath === "//node[@text='Gone']") return reply(409, { ok: false, error: "XPath is ambiguous (3 matches); scope it to a parent" });
         if (body.tag === "pay" || body.id === "1") state.screen = "receipt";
-        return reply(200, { ok: true, accepted: true, id: "1", action: body.action });
+        return reply(200, { ok: true, accepted: !state.rejectCommand, id: "1", action: body.action });
       case "/api/events": return reply(200, { ok: true, connectionId: id, logs: [{ time: 1, type: "LOG", tag: "Pay", message: "payment failed: timeout" }], events: [],
         network: [{ time: 2, method: "POST", url: "https://bank/pay", status: 504, responsePreview: "{\"balance\":\"24580.00\"}" }] });
       case "/api/data": return reply(200, { ok: true, connectionId: id, dataSources: { session: { user: "Abdullah" } } });
@@ -107,4 +109,64 @@ test("evidence, logs, network, SQL and screenshots read the live app", async (t)
   assert.match(await live.sql("bank", { database: "db1", query: "select id, amount from tx" }), /^id \| amount\n1 \| 45\n\(1 row, 3 ms\)$/);
   assert.deepEqual((await live.shot("bank")).png, PNG);
   assert.match(live.formatAudit(await live.audit("bank")), /^Audit of Home:/);
+});
+
+test("all live tools check package and serial before reading device data", async (t) => {
+  const target = { package: "com.example.bank", serial: "other-device" };
+  const { live, bench } = await setup(t, target);
+  for (const read of [
+    () => live.find("bank", "//node"), () => live.data("bank"), () => live.sql("bank"),
+    () => live.sql("bank", { database: "db", query: "select 1" }),
+    () => live.trace("bank", { text: "Abdullah" }), () => live.evidence("bank"),
+    () => live.act("bank", { op: "tap", nodeId: "1" }),
+  ]) await assert.rejects(read, /other-device/);
+  target.serial = "";
+  bench.state.app = "";
+  await assert.rejects(live.screen("bank"), /com\.example\.bank/);
+  assert.deepEqual(bench.state.headers, []);
+});
+
+test("a command never follows a reconnect between observing and tapping", async (t) => {
+  const { live, bench, store } = await setup(t);
+  bench.state.reconnect = true;
+  await assert.rejects(live.act("bank", { op: "tap", nodeId: "1" }), /stale|connection changed/);
+  assert.deepEqual(bench.state.commands, []);
+  assert.equal(store.size, 0);
+});
+
+test("unaccepted actions are neither recorded nor replayed as successes", async (t) => {
+  const { live, bench, store } = await setup(t);
+  const tap = () => live.act("bank", { op: "tap", nodeId: "1" });
+  bench.state.rejectCommand = true;
+  await assert.rejects(tap(), /not accept/);
+  assert.equal(store.size, 0);
+  bench.state.rejectCommand = false;
+  bench.state.screen = "home";
+  await tap();
+  bench.state.rejectCommand = true;
+  bench.state.screen = "home";
+  assert.match(await live.replay("bank"), /failed: .*not accept/);
+});
+
+test("a recorded flow cannot cross packages or survive deletion of its file", async (t) => {
+  const target = { package: "com.example.bank" };
+  const { live, bench, store } = await setup(t, target);
+  await live.act("bank", { op: "tap", nodeId: "1" });
+  target.package = bench.state.app = "com.other.app";
+  bench.state.screen = "home";
+  await assert.rejects(live.replay("bank"), /com\.example\.bank/);
+  await assert.rejects(live.act("bank", { op: "tap", nodeId: "1" }), /com\.example\.bank/);
+  assert.equal(bench.state.commands.length, 1);
+  store.clear();
+  assert.equal(await live.replay("bank"), "No steps recorded.");
+});
+
+test("overlapping actions never queue a stale node command", async (t) => {
+  const { live, bench } = await setup(t);
+  const tap = () => live.act("bank", { op: "tap", nodeId: "1" });
+  const first = tap();
+  await assert.rejects(tap(), /already running/);
+  await assert.rejects(live.replay("bank"), /already running/);
+  await first;
+  assert.equal(bench.state.commands.length, 1);
 });

@@ -7,6 +7,10 @@ Everything is backed by real files in the current workspace under
 `design-studio/`, and the install is **launch-persistent**: install once, the
 Design Studio tab is there on every launch.
 
+This checkout supports DSH **0.4.0-alpha.3** alongside the 0.3 line. The
+[engineering review](docs/engineering-review.md) covers the revised storage
+and polling behavior, integration checks and work remaining for a standalone app.
+
 ## Screenshots
 
 | Preview | Selection | Ask DeepSeek | Assets |
@@ -39,6 +43,7 @@ DSH-Design-Studio/
 │   ├── data/
 │   │   └── style-atlas.json # attributed 88-style snapshot (no runtime dependency)
 │   ├── index.js          # host orchestrator: design systems, agent, HTTP route + tool
+│   ├── core/             # portable scaffolding, file listing, catalog and queues
 │   ├── host/             # host domains
 │   │   ├── constants.js  # shared limits, key reference, slug regex
 │   │   ├── util.js       # pure helpers: zip writer, paths, base64, PNG size
@@ -305,9 +310,8 @@ Click **🎯 Select**, click any element in the live preview, describe the chang
 
 ## Agent knowledge and skill
 
-For agents working in this repo, Design Studio now has a repo-local handbook and
-skill. These are **not installed into the DSH profile yet**; they are source
-material for future distribution.
+The plugin registers its bundled skills when the host provides the skills
+service. The handbook and skill files in the repository are the source of truth.
 
 - [docs/design-studio-handbook.md](docs/design-studio-handbook.md) — workflows,
   file layout, style/history/vision behavior, quality checklist, and safety.
@@ -620,8 +624,10 @@ same-origin):
 
 ## Requirements
 
-- Node ≥ 22 and a harness on the **0.3.x** line (`engines.dsh`:
-  `^0.3.0-rc.5`; tested on `0.3.0-rc.5`) with the standard host services
+- Node ≥ 22 for the plugin. The host must also meet its own Node requirement.
+  Supported DSH versions are `^0.3.0-rc.5` and `0.4.0-alpha.3`. The alpha
+  requires Node `^24.22.3 || >=26.13.1`.
+- The standard host services
   (`fs`, `subprocess`, `webServer`, `llm`, `credentials`, `attachments`,
   `systemPrompt`, `tools`, plus optional `skills` for the bundled runtime skills
   and optional `agents`/`subagents` for the design-agent chat).
@@ -720,13 +726,14 @@ name bypasses it.
 This plugin was built and broken against a moving harness base. The traps that remain
 relevant:
 
-1. **The design agent uses `startActivation`, not `start`.** The current contract is
-   `ctx.subagents.startActivation({ provider, label, request, signal, delivery })`;
-   the request carries `prompt`, `parent`, `cwd`, `signal` and `maxDepth`. The old
-   `.start(provider, { persona, … })` call silently failed on 0.2.x.
-2. **A live session is a live Agent, and its id is `agent.id`.** The host-level
-   `sessions` service no longer exists; orphan detection reads `ctx.agents.list()`.
-   Tool handlers must read `exec.agent.id`, not the removed `exec.agent.sessionId`.
+1. **The design agent uses a flat activation spec.** Pass `provider`, `label`,
+   `prompt`, `parent`, `cwd`, `maxDepth`, `signal` and `delivery` directly
+   to `ctx.subagents.startActivation`.
+2. **Tool handlers read `exec.agent.id`.** The live agent list excludes
+   unloaded conversations. Optional orphan cleanup only removes legacy profile
+   designs after the session store confirms that the owner is missing. It
+   skips cleanup when persistence is unavailable. Workspace designs stay in
+   their project.
 3. **Client modules must inject real client packages and load immediately.**
    `dsh.client.inject` now names `@deepseek-ai/dsh-client-ui-conversation`,
    `…-ui-settings`, `…-ui-session` and `…-locale`; `immediately: true` makes the tab
@@ -737,10 +744,9 @@ relevant:
 5. **Send to the main chat through `SessionFace.prompt`.** The scoped
    `conversation.send` path is gone; the tab uses
    `sessions.binding(id).session.prompt([{ type: 'text', text }], 'queue')`.
-6. **No shell assumptions.** The host builds shell semantics itself only where it
-   still needs the subprocess seam (Node helper for binary writes/deletes, OS file
-   manager for reveal). ZIP export is a built-in store-only writer. This is what makes
-   the plugin work on Windows.
+6. **Use the filesystem service for binary writes when available.** Older
+   hosts use the bundled Node helper. ZIP export uses a built-in store-only
+   writer and needs no external command.
 7. **Commit `lib/`.** A harness checkout's `.gitignore` ignores `lib/` — a plugin
    committed inside one ships without its entry point. This repo lives at its own top
    level and ships plain JS, so `lib/index.js` is committed.
@@ -771,9 +777,10 @@ npm test
 npm pack --dry-run
 ```
 
-The tests use a virtual `fs` and a fake host context, so they run without a live
-harness. The client test loads `lib/client.js` through the module loader in a VM and
-asserts the three slot registrations plus style cleanup.
+The default suite runs with local fixtures. To verify a live DSH installation,
+use `npm run smoke:dsh -- /path/to/@deepseek-ai/dsh/lib/bin.js` with a compatible
+Node version. The [engineering review](docs/engineering-review.md) explains how
+the test isolates its profile and workspace.
 
 ## Publishing
 
