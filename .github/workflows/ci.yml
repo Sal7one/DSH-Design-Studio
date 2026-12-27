@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -25,3 +25,24 @@ jobs:
         run: npm test
       - name: Package contents
         run: npm pack --dry-run
+
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.3.0-rc.5', '0.4.0-alpha.3', '0.4.0-rc.1']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install isolated harness
+        run: npm install --prefix "$RUNNER_TEMP/harness" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@${{ matrix.dsh }}"
+      - name: Test packaged plugin with a temporary web profile
+        run: |
+          archive=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/package"
+          node scripts/smoke-dsh.mjs "$RUNNER_TEMP/harness/node_modules/@deepseek-ai/dsh/lib/bin.js" --capture

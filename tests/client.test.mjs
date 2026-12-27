@@ -1031,7 +1031,7 @@ test('settings make QaLens an explicit saved opt-in', async () => {
   const { SettingsView } = await import('../lib/client/src/settings.js?qalens-opt-in')
   const saved = { React: globalThis.React, h: globalThis.h, fetch: globalThis.fetch, window: globalThis.window }
   const config = { visionModels: ['test'], options: {}, capture: { width: 1440, height: 1700 }, qalens: { enabled: false } }
-  const slots = [null, null, [], config, '', null, null, '', [], '', '', '', false, false, 'preferences']
+  const slots = [null, null, [], config, '', null, null, '', [], '', '', '', {}, false, 'preferences']
   const calls = [], events = []
   function render() {
     let i = 0
@@ -1050,7 +1050,8 @@ test('settings make QaLens an explicit saved opt-in', async () => {
     const checkbox = find(label, n => n.type === 'input' && n.props.type === 'checkbox')
     assert.equal(checkbox.props.checked, false)
     checkbox.props.onChange({ target: { checked: true } })
-    assert.equal(slots[3].qalens.enabled, true)
+    const edited = find(render(), n => n.type === 'label' && flatten(n).includes('Enable QaLens companion'))
+    assert.equal(find(edited, n => n.type === 'input').props.checked, true)
     assert.equal(calls.length, 0, 'toggling does not install, connect, or save')
     const save = find(render(), n => n.type === 'button' && flatten(n).includes('Save changes'))
     assert.equal(save.props.disabled, false)
@@ -1066,7 +1067,7 @@ test('saving unrelated settings does not change a stale QaLens opt-in', async ()
   const { SettingsView } = await import('../lib/client/src/settings.js?qalens-stale-form')
   const saved = { React: globalThis.React, h: globalThis.h, fetch: globalThis.fetch, window: globalThis.window }
   const form = { visionModels: ['test'], options: {}, capture: { width: 1440, height: 1700 }, reviewStyle: 'strict', qalens: { enabled: true } }
-  const slots = [null, null, [], form, '', null, null, '', [], '', '', '', false, false, 'preferences']
+  const slots = [null, null, [], form, '', null, null, '', [], '', '', '', {}, false, 'preferences']
   const calls = []
   function render() { let i = 0; globalThis.React = { useState(initial) { const n = i++; if (!(n in slots)) slots[n] = initial; return [slots[n], v => { slots[n] = typeof v === 'function' ? v(slots[n]) : v }] }, useEffect() {}, createElement(type, props, ...children) { return { type, props: props || {}, children } } }; globalThis.h = React.createElement; return SettingsView() }
   function flatten(n) { if (n == null || n === false) return ''; if (typeof n !== 'object') return String(n); if (Array.isArray(n)) return n.map(flatten).join(' '); return flatten(n.children || []) }

@@ -421,3 +421,218 @@ test('upload reads the complete file selection before the input is cleared', () 
       globalThis.FileReader = savedReader
     }
   })))
+
+function button(tree, label) {
+  return find(tree, n => n.type === 'button' && (n.children.includes(label) ||
+    find(n, child => child.props.className === 'ds-btn-label' && child.children.includes(label))))?.props
+}
+
+async function settingsForm({ render, routes, flush }, presets = []) {
+  const { SettingsView } = await import('../lib/client/src/settings.js')
+  const view = () => render(SettingsView)
+  const config = { options: {}, capture: { width: 1440, height: 1700 }, autoDeleteWithSession: true, reviewStyle: 'strict' }
+  routes['studio.config'] = () => ({ config, key: { supported: true, configured: true, writable: true } })
+  routes['studio.presets'] = () => presets
+  view()
+  await flush()
+  const field = label => find(find(view(), n => n.type === 'label' && n.children[0]?.children?.includes(label)),
+    n => n.type === 'input' || n.type === 'select').props
+  const change = (name, value) => field(name).onChange({ target: { value } })
+  const select = id => find(view(), n => n.props.className === 'ds-preset-item' && n.props.key === id).props.onClick()
+  return { view, config, field, change, select, click: label => button(view(), label).onClick() }
+}
+
+test('settings save sends only edited fields and preserves edits made during a save', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const { config, field, change, click, view } = await settingsForm(workspace)
+    const gate = Promise.withResolvers()
+    workspace.routes['studio.config.save'] = () => gate.promise
+    change('Viewport width (px)', '1080')
+    const saving = click('Save changes')
+    change('Viewport width (px)', '1200')
+    change('Review style', 'balanced')
+    gate.resolve({ ...config, autoDeleteWithSession: false, capture: { width: 1080, height: 2000 } })
+    await saving
+    assert.deepEqual(workspace.calls.at(-1).args.patch, { capture: { width: 1080 } })
+    assert.equal(field('Viewport width (px)').value, '1200')
+    assert.equal(field('Viewport height (px)').value, '2000')
+    assert.equal(field('Review style').value, 'balanced')
+    assert.equal(button(view(), 'Save changes').disabled, false)
+    await click('Save changes')
+    assert.deepEqual(workspace.calls.at(-1).args.patch, { capture: { width: 1200 }, reviewStyle: 'balanced' })
+    assert.equal(button(view(), 'Saved').disabled, true)
+  })))
+
+test('vision refresh and fallback key saves preserve drafts and newer credential input', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const { field, change, click, view } = await settingsForm(workspace)
+    change('Review style', 'lenient')
+    await click('Refresh status')
+    assert.equal(field('Review style').value, 'lenient')
+    const key = () => find(view(), n => n.props.type === 'password').props
+    assert.equal(button(view(), 'Save key').disabled, true)
+    const gate = Promise.withResolvers()
+    workspace.routes['studio.config.setKey'] = () => gate.promise
+    key().onChange({ target: { value: 'first' } })
+    const saving = click('Save key')
+    key().onChange({ target: { value: 'second' } })
+    gate.resolve({ supported: true, configured: true })
+    await saving
+    assert.equal(key().value, 'second')
+    await click('Save changes')
+    assert.deepEqual(workspace.calls.at(-1).args.patch, { reviewStyle: 'lenient' })
+  })))
+
+test('preset edits preserve metadata and versions without refreshing the profile or walking every design', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const preset = { id: 'blue', name: 'Blue', colors: { bg: '#111', custom: '#222' }, logos: { small: 'mark.png' },
+      components: { button: { size: 32 } }, fonts: { custom: 'Inter' }, version: 6, spacing: 0 }
+    const { field, change, click, select } = await settingsForm(workspace, [preset])
+    workspace.routes['studio.preset.save'] = ({ preset }) => ({ id: preset.id, version: preset.version + 1 })
+    change('Review style', 'balanced')
+    select('blue')
+    change('Name', 'New blue')
+    await click('Save preset')
+    await click('Save preset')
+    const saves = workspace.calls.filter(c => c.method === 'studio.preset.save')
+    assert.deepEqual(saves[0].args.preset, { ...preset, name: 'New blue' })
+    assert.equal(saves[1].args.preset.version, 7)
+    assert.equal(field('Review style').value, 'balanced')
+    assert.equal(workspace.calls.filter(c => c.method === 'studio.config').length, 1)
+    assert.equal(workspace.calls.filter(c => c.method === 'studio.list').length, 0)
+  })))
+
+test('deleting one preset leaves a later selection intact', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const presets = ['one', 'two'].map(id => ({ id, name: id }))
+    const { field, select, click } = await settingsForm(workspace, presets)
+    const gate = Promise.withResolvers()
+    workspace.routes['studio.preset.delete'] = () => gate.promise
+    select('one')
+    const deleting = click('Delete preset')
+    select('two')
+    gate.resolve({ id: 'one', removed: true })
+    await deleting
+    assert.equal(field('Name').value, 'two')
+  })))
+
+test('asset refresh ignores stale responses and clears obsolete selections and delete prompts', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, flush }) => {
+    const { AssetsModal } = await import('../lib/client/src/assets-modal.js')
+    const view = () => render(AssetsModal, { slug: 'demo', onClose() {} })
+    const current = { name: 'current.png', path: 'assets/current.png', mime: 'image/png' }
+    const gate = Promise.withResolvers()
+    routes['studio.assets'] = () => gate.promise
+    view()
+    routes['studio.assets'] = () => [current]
+    await button(view(), 'Refresh').onClick()
+    gate.resolve([])
+    await flush()
+    const card = find(view(), n => n.props.title === current.path)
+    assert.ok(card)
+    button(card, 'Delete').onClick()
+    card.props.onClick()
+    assert.ok(button(view(), 'Confirm delete?'))
+    routes['studio.assets'] = () => []
+    await button(view(), 'Refresh').onClick()
+    assert.equal(find(view(), n => n.props.className === 'ds-asset-light'), null)
+    routes['studio.assets'] = () => [current]
+    await button(view(), 'Refresh').onClick()
+    assert.ok(button(view(), 'Delete'))
+  })))
+
+test('the preview URL, Open and Capture all target the displayed business page', () => withStudio(() =>
+  withWorkspace(async ({ scope, render, routes, calls, flush }) => {
+    writeRetained(scope, 'page', 'cart')
+    routes['studio.pages.list'] = () => ({ default: 'index', pages: [
+      { id: 'index', path: 'html/index.html' }, { id: 'cart', path: 'pages/cart.html' },
+    ] })
+    routes['studio.snapshot'] = () => ({ dest: 'assets/images/preview.png' })
+    render()
+    await flush()
+    const tree = render()
+    assert.equal(find(tree, n => n.type.name === 'ScaledPreview').props.pagePath, 'pages/cart.html')
+    await button(tree, 'Open').onClick()
+    await button(tree, 'Capture').onClick()
+    for (const method of ['studio.openPreview', 'studio.snapshot']) {
+      assert.deepEqual(calls.find(call => call.method === method).args, { slug: 'demo', pageId: 'cart' })
+    }
+  })))
+
+test('a late capture cannot attach a different design’s image after a catalog switch', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, flush, systems, timers }) => {
+    const gate = Promise.withResolvers()
+    routes['studio.snapshot'] = () => gate.promise
+    render()
+    await flush()
+    const capture = button(render(), 'Capture').onClick()
+    systems.shift()
+    for (const [poll, interval] of timers) if (interval === 1500) poll()
+    await flush()
+    render()
+    await flush()
+    gate.resolve({ dest: 'assets/images/previous-design.png' })
+    await capture
+    assert.doesNotMatch(JSON.stringify(render()), /previous-design/)
+  })))
+
+test('removing an attached asset clears it from the next design agent request', () => withStudio(() =>
+  withWorkspace(async ({ scope, render, routes, flush, systems, calls }) => {
+    const image = 'assets/images/logo.png'
+    systems[0].files.push({ path: image, size: 512 })
+    writeRetained(scope, 'agentDraft', 'Check the layout')
+    writeRetained(scope, 'tab', 'agent')
+    routes['studio.agent'] = () => ({ ok: true, history: [] })
+    render()
+    await flush()
+    const chooser = find(render(), n => n.type === 'select' && find(n, child => child.props.value === image))
+    chooser.props.onChange({ target: { value: image } })
+    assert.match(JSON.stringify(render()), /Selected image/)
+    systems[0].files.length = 0
+    await button(render(), 'Refresh').onClick()
+    render()
+    await button(render(), 'Send').onClick()
+    assert.equal(calls.find(call => call.method === 'studio.agent').args.images, undefined)
+  })))
+
+test('legacy preset target discovery falls back to the design list and disables frozen targets', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    workspace.routes['studio.stamps'] = () => { throw new Error('unknown api method: studio.stamps') }
+    workspace.systems[0].frozen = true
+    const { view } = await settingsForm(workspace)
+    assert.equal(find(view(), n => n.type === 'option' && n.props.value === 'demo').props.disabled, true)
+    assert.equal(find(view(), n => n.type === 'option' && n.props.value === 'other').props.disabled, false)
+    assert.equal(workspace.calls.filter(c => c.method === 'studio.list').length, 1)
+  })))
+
+test('failed settings writes retain pending edits without exposing credential service errors', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const { field, view, change, click } = await settingsForm(workspace)
+    workspace.routes['studio.config.save'] = () => { throw new Error('Offline') }
+    workspace.routes['studio.config.setKey'] = ({ value }) => { throw new Error('Echoed ' + value) }
+    change('Base URL', 'https://example.com')
+    await click('Save changes')
+    assert.equal(field('Base URL').value, 'https://example.com')
+    assert.deepEqual(workspace.calls.at(-1).args.patch, { options: { baseUrl: 'https://example.com' } })
+    assert.equal(button(view(), 'Save changes').disabled, false)
+    find(view(), n => n.props.type === 'password').props.onChange({ target: { value: 'example-secret' } })
+    await click('Save key')
+    const banner = find(view(), n => n.props.className === 'ds-settings-banner')
+    assert.match(JSON.stringify(banner), /Could not store/)
+    assert.doesNotMatch(JSON.stringify(banner), /example-secret/)
+  })))
+
+test('preset drafts cannot overwrite another id or save nonnumeric spacing', () => withStudio(() =>
+  withWorkspace(async workspace => {
+    const { change, click, view } = await settingsForm(workspace, [{ id: 'blue', name: 'Blue' }])
+    await click('New preset')
+    change('Preset id (slug)', 'blue')
+    await click('Save preset')
+    assert.match(JSON.stringify(view()), /already exists/)
+    assert.equal(button(view(), 'Delete preset').disabled, true)
+    change('Preset id (slug)', 'green')
+    change('Spacing (px number)', '12px')
+    await click('Save preset')
+    assert.match(JSON.stringify(view()), /Spacing must be a number/)
+    assert.equal(workspace.calls.some(c => c.method === 'studio.preset.save'), false)
+  })))

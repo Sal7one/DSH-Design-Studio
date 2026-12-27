@@ -7,7 +7,7 @@ Everything is backed by real files in the current workspace under
 `design-studio/`, and the install is **launch-persistent**: install once, the
 Design Studio tab is there on every launch.
 
-This checkout supports DSH **0.4.0-alpha.3** alongside the 0.3 line. The
+This checkout supports DSH **0.4.0-alpha.3** and **0.4.0-rc.1** alongside the 0.3 line. The
 [engineering review](docs/engineering-review.md) covers the revised storage
 and polling behavior, integration checks and work remaining for a standalone app.
 
@@ -15,9 +15,9 @@ and polling behavior, integration checks and work remaining for a standalone app
 
 | Preview | Selection | Ask DeepSeek | Assets |
 | :---: | :---: | :---: | :---: |
-| [![Design Studio preview with the design switcher](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-preview.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-preview.png) | [![Element selection over the live preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-select.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-select.png) | [![Ask DeepSeek about a selected element](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-edit-request.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-edit-request.png) | [![Asset library with sha256 manifest](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-assets.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-assets.png) |
+| [![Design Studio preview with the design switcher](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png) | [![Element selection over the live preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-select.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-select.png) | [![Ask DeepSeek about a selected element](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png) | [![Asset library with sha256 manifest](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-assets.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-assets.png) |
 | **Styles** | **Style tour** | **History** | **Settings** |
-| [![Attributed style atlas](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-style-atlas.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-style-atlas.png) | [![Horizontal style tour above the preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-style-tour.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-style-tour.png) | [![Content-addressed edit history](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-history.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-history.png) | [![Vision and capture settings](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-settings.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/master/repo-images/studio-settings.png) |
+| [![Attributed style atlas](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png) | [![Horizontal style tour above the preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-tour.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-tour.png) | [![Content-addressed edit history](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-history.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-history.png) | [![Vision and capture settings](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png) |
 
 *Click any screenshot for the full-size image.*
 
@@ -245,9 +245,11 @@ Click **🎯 Select**, click any element in the live preview, describe the chang
   and records an **implementation target** (defaults to the current project;
   the selector also lists other live chat projects, workspaces that already
   contain designs, and recent freeze targets, with a custom-path fallback) plus
-  an optional handoff note.
+  an optional handoff note. If history capture or ZIP export fails, the
+  design remains editable. History supports up to 16 MiB per tracked file.
 - While frozen, `design_studio` rejects write/style/asset/history-restore/delete
-  and design-agent actions; read, snapshot, review, zip, and open still work.
+  and design-agent actions. Read, review, ZIP, and open still work. Screenshot
+  capture writes a file and requires an editable design.
   `list`/`all` return `frozen` and the freeze record so every agent can see it.
 - The UI shows a **Design frozen — implementation mode** banner and disables
   edit controls. Only an explicit **Thaw design** confirmation re-enables edits.
@@ -625,8 +627,8 @@ same-origin):
 ## Requirements
 
 - Node ≥ 22 for the plugin. The host must also meet its own Node requirement.
-  Supported DSH versions are `^0.3.0-rc.5` and `0.4.0-alpha.3`. The alpha
-  requires Node `^24.22.3 || >=26.13.1`.
+  Supported DSH versions are `^0.3.0-rc.5`, `0.4.0-alpha.3` and `0.4.0-rc.1`.
+  Both 0.4 prereleases require Node `^24.22.3 || >=26.13.1`.
 - The standard host services
   (`fs`, `subprocess`, `webServer`, `llm`, `credentials`, `attachments`,
   `systemPrompt`, `tools`, plus optional `skills` for the bundled runtime skills

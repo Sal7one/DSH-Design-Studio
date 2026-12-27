@@ -62,7 +62,7 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.5 || 0.4.0-alpha.3"
+    "dsh": "^0.3.0-rc.5 || 0.4.0-alpha.3 || 0.4.0-rc.1"
   },
   "scripts": {
     "build:client": "node scripts/bundle-client.mjs",

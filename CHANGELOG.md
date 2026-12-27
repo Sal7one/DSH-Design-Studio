@@ -4,8 +4,18 @@ All notable changes to `@sal7one/dsh-design-studio` are documented here.
 
 ## Unreleased
 
-- Support DSH 0.4.0-alpha.3 alongside 0.3. Add an isolated web-profile smoke
+- Support DSH 0.4.0-alpha.3 and 0.4.0-rc.1 alongside 0.3. Add an isolated web-profile smoke
   test and extract the catalog, queues, file listing and scaffolds into `lib/core`.
+- Follow workspace moves, resolve saved projects and route design chat to the
+  requested session. Reject remote execution contexts for local Studio work.
+- Render the selected page on a temporary loopback origin for headless capture.
+  Test the npm tarball against all three supported harness versions in CI.
+- Retry stale catalog writes, reverse completed file changes after a failed
+  restore, and require a snapshot and ZIP before marking a handoff frozen.
+- Preserve unsaved settings and preset metadata across refreshes. Keep asset
+  attachments synchronized and clear deleted selections.
+- Install templates with one initial snapshot. Preserve device dimensions when
+  applying styles or presets and make the first page style fully reversible.
 - Serialize conflicting edits and shared metadata updates. Check durable
   session storage before deleting legacy designs. Preserve frozen designs
   during asset inspection and clear profile records on explicit deletion.

@@ -23,8 +23,8 @@ test('preview requests share in-flight catalog reads up to the next update', asy
   const disk = new Map()
   let reads = 0
   const { registry } = createDesignCatalog({
-    readJson: async path => { reads++; return structuredClone(disk.get(path) ?? null) },
-    writeJson: async (path, doc) => disk.set(path, structuredClone(doc)),
+    readDocument: async path => { reads++; return { value: structuredClone(disk.get(path) ?? null) } },
+    writeDocument: async (path, doc) => { disk.set(path, structuredClone(doc)); return true },
   })
   const original = Array.from({ length: 64 }, () => registry.read())
   const change = registry.update('demo', () => ({ root: 'new' }))
@@ -60,4 +60,38 @@ test('the core can create and list a design with opaque directory handles and no
   assert.deepEqual(result.files.map(entry => entry.path), Object.keys(files).sort())
   assert.ok(result.hasPreview && result.hasPrompts && result.hasTokenCss)
   assert.equal(result.count, 5)
+})
+
+test('independent catalogs retry from the latest version without losing another workspace', async () => {
+  let disk = { value: null, version: null }
+  let writes = 0
+  const adapter = {
+    readDocument: async () => structuredClone(disk),
+    async writeDocument(path, value, expected) {
+      writes++
+      if (disk.version !== expected) return false
+      disk = { value, version: 'v' + writes }
+      return true
+    },
+  }
+  const a = createDesignCatalog(adapter)
+  const b = createDesignCatalog(adapter)
+  await Promise.all([
+    a.registry.update('first', () => ({ root: 'one' })),
+    b.registry.update('second', () => ({ root: 'two' })),
+  ])
+  assert.equal(writes, 3)
+  assert.equal((await a.registry.read()).second.root, 'two')
+  assert.equal((await b.registry.read()).first.root, 'one')
+})
+
+test('a busy document stops retrying and releases its queue', async () => {
+  let attempts = 0
+  const { systems } = createDesignCatalog({
+    readDocument: async () => ({ value: null, version: null }),
+    writeDocument: async () => ++attempts > 5,
+  })
+  await assert.rejects(systems.update('project', () => ({})), /Concurrent changes/)
+  assert.equal(attempts, 5)
+  assert.deepEqual(await systems.update('project', () => ({ ok: true })), { ok: true })
 })

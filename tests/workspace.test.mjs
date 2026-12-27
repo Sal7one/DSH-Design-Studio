@@ -289,3 +289,112 @@ test('disposing during activation releases a late child exactly once', async () 
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(disposed, 1)
 })
+
+test('DSH stale file versions trigger a registry reread with a new write intent', async t => {
+  const { fs, run } = fixture(t)
+  const path = profile + '_studio/design-registry.json'
+  const write = fs.writeText
+  let attempts = 0
+  fs.writeText = async (target, content, intent) => {
+    if (target.targetKey === path) {
+      if (++attempts === 1) {
+        assert.deepEqual(intent, { kind: 'createIfAbsent' })
+        await write(target, JSON.stringify({ designs: { parallel: { root: '/another' } } }))
+        throw Object.assign(new Error('another writer'), { code: 'FS_STALE_VERSION' })
+      }
+      assert.deepEqual(intent, { kind: 'replaceIfVersion', version: (await fs.stat(target)).version })
+    }
+    return write(target, content)
+  }
+  await run('create', 'ours')
+  assert.equal(attempts, 2)
+  const saved = JSON.parse(fs.files.get(path).content).designs
+  assert.equal(saved.parallel.root, '/another')
+  assert.equal(saved.ours.root, root.slice(0, -1))
+})
+
+test('a filesystem permission denial cannot be retried via a workspace helper', async t => {
+  const { fs, run, services } = fixture(t)
+  await run('create', 'locked-file')
+  const before = services.subprocess.calls.length
+  fs.writeText = async () => { throw Object.assign(new Error('access denied'), { code: 'FS_PERMISSION_DENIED' }) }
+  await assert.rejects(run('write', 'locked-file', { path: 'css/style.css', content: 'edit' }), /access denied/)
+  assert.equal(services.subprocess.calls.length, before)
+})
+
+test('failed history or ZIP writes leave a design editable for retry', async t => {
+  const { fs, run, api } = fixture(t)
+  const slug = 'handoff'
+  await run('create', slug)
+  const history = root + '_studio/history/' + slug + '/index.json'
+  const original = fs.files.get(history)
+  fs.files.set(history, { content: '{', rev: 900 })
+  await assert.rejects(run('freeze', slug), /invalid/i)
+  assert.equal((await api('stamps'))[0].frozen, false)
+  fs.files.set(history, original)
+  fs.writeBytes = async (target, data) => {
+    if (target.targetKey.endsWith('.zip')) throw new Error('failed write ' + target.targetKey)
+    return fs.writeText(target, Buffer.from(data).toString())
+  }
+  await assert.rejects(run('freeze', slug), /failed write .*_zips\/handoff.zip/)
+  assert.equal((await api('stamps'))[0].frozen, false)
+  delete fs.writeBytes
+  await run('write', slug, { path: 'css/style.css', content: 'retry' })
+  assert.equal((await api('freeze', { slug })).frozen, true)
+})
+
+test('invalid styles do not mutate a page and its first style change is fully reversible', async t => {
+  const { fs, api, run } = fixture(t)
+  fs.writeBytes = (target, data) => fs.writeText(target, Buffer.from(data).toString())
+  const slug = 'style-page'
+  await run('create', slug)
+  const html = root + slug + '/html/index.html'
+  const token = root + slug + '/css/pages/index.tokens.css'
+  const original = fs.files.get(html)
+  const args = { scope: 'page', pageId: 'index' }
+  await assert.rejects(run('style_apply', slug, { ...args, styleId: 'no-such-style' }), /style/i)
+  assert.equal(fs.files.get(html), original)
+  assert.equal(fs.files.has(token), false)
+  const styleId = 'minimalism-and-swiss-style'
+  const result = await api('styles.apply', { ...args, slug, styleId })
+  assert.match(fs.files.get(html).content, /index.tokens.css/)
+  await api('history.restore', { slug, snapshotId: result.beforeSnapshot })
+  assert.equal(fs.files.get(html).content, original.content)
+  assert.equal(fs.files.has(token), false)
+  await api('styles.create', { slug: 'round', styleId, device: 'esp32-466' })
+  assert.equal((await api('stamps')).find(s => s.slug === 'round').device.id, 'esp32-466')
+})
+
+test('template creation writes each file once and starts at the installed snapshot', async t => {
+  const { fs, api, run } = fixture(t)
+  const write = fs.writeText
+  const seen = new Set()
+  const slug = 'tile-demo'
+  fs.writeText = async (target, content, intent) => {
+    if (target.targetKey.startsWith(root + slug + '/')) {
+      assert.equal(seen.has(target.targetKey), false, target.targetKey)
+      seen.add(target.targetKey)
+      assert.equal(intent.kind, 'createIfAbsent')
+    }
+    return write(target, content)
+  }
+  await run('template_create', slug, { template: 'menu-tiles' })
+  assert.ok(seen.has(root + slug + '/html/index.html'))
+  const history = await api('history.list', { slug })
+  assert.equal(history.count, 1)
+  assert.equal(history.snapshots[0].reason, 'template: menu-tiles')
+})
+
+test('opening or capturing a preview resolves a selected page from its manifest', async t => {
+  const { run, api, services } = fixture(t)
+  const slug = 'preview-page'
+  await run('create', slug)
+  await run('page_create', slug, { pageId: 'details' })
+  const { url } = await api('openPreview', { slug, pageId: 'details' })
+  assert.equal(new URL(url).pathname, '/design-studio/preview-page/pages/details.html')
+  assert.ok(services.subprocess.calls.at(-1).argv.includes(url))
+  assert.match(await run('open', slug), /html\/index.html/)
+  for (const action of ['snapshot', 'open']) {
+    await assert.rejects(run(action, slug, { pageId: 'missing' }), /unknown page/)
+  }
+})

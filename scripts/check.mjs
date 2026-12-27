@@ -36,7 +36,7 @@ check(pkg.main === 'lib/index.js', 'main points at lib/index.js')
 check(pkg.license === 'MIT', 'license is declared')
 check(typeof pkg.repository?.url === 'string' && pkg.repository.url.includes('DSH-Design-Studio'), 'repository URL is declared')
 check(typeof pkg.engines?.node === 'string', 'engines.node is declared')
-check(pkg.engines?.dsh === '^0.3.0-rc.5 || 0.4.0-alpha.3', 'engines.dsh includes the supported 0.3 line and tested 0.4 alpha')
+check(pkg.engines?.dsh === '^0.3.0-rc.5 || 0.4.0-alpha.3 || 0.4.0-rc.1', 'engines.dsh includes the supported 0.3 line and tested 0.4 prereleases')
 
 check(pkg.dsh?.manifestVersion === 1, 'dsh.manifestVersion is 1')
 check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch is the bundle patch')
