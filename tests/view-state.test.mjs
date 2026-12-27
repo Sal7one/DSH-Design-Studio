@@ -854,3 +854,44 @@ test('review images enlarge on demand and return to the thumbnail on Escape', ()
   dialog().props.onCancel({ preventDefault() {} })
   assert.equal(dialog(), null)
 }))
+
+test('QaLens keeps a reviewed draft in its original chat and disables it off target', () => withStudio(async () => {
+  const { AppPanel } = await import('../lib/client/src/app-panel.js')
+  const target = { package: 'ex.app', projectRoot: '/app', serial: 'A' }
+  const companion = {
+    connected: true, connectionInstance: 'local', connectionRevision: 4, connectedTarget: { ...target },
+    selection: { id: 'one', screen: 'Home', actions: ['tap'] },
+    component: { content: { package: target.package, component: { tag: 'HOME', role: 'Button' } } },
+  }
+  writeRetained('design:demo', 'appTarget', 'qalens')
+  writeRetained('studio', 'qalensEnabled', true)
+  function render(sessionId, active = true) {
+    const shell = mount(AppPanel, { slug: 'demo', sessionId, active }).render()
+    const panel = find(shell, n => n.type?.name === 'QaLensPanel')
+    // Seed only the initial connection and project fields. The draft must be
+    // restored by the same retained hooks used when the harness remounts it.
+    const fields = ['', { target, companion }, '', '', false, target.package, target.projectRoot, '', target]
+    const useState = React.useState
+    React.useState = initial => useState(fields.length ? fields.shift() : initial)
+    const tree = panel.type(panel.props)
+    const button = label => find(tree, n => n.props.label === label)?.props
+    return {
+      key: panel.props.key, pin: button('Pin selection'), send: button('Ask DeepSeek to investigate'),
+      intent: find(tree, n => n.type === 'textarea').props,
+      review: find(tree, n => n.props.className === 'ds-qa-review').props,
+    }
+  }
+  const a = render('chat-A')
+  a.pin.onClick()
+  a.intent.onChange({ target: { value: 'Request A' } })
+  a.review.onToggle({ currentTarget: { open: true } })
+  const b = render('chat-B')
+  assert.notEqual(a.key, b.key)
+  assert.equal(b.intent.value, '')
+  assert.equal(b.review.open, false)
+  assert.equal(b.send.disabled, true)
+  assert.equal(render('chat-A').send.disabled, false)
+  assert.equal(render('chat-A', false).send.disabled, true)
+  companion.connectedTarget.serial = 'B'
+  assert.equal(render('chat-A').send.disabled, true)
+}))

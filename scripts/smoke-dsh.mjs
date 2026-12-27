@@ -75,17 +75,56 @@ try {
   }
   const page = await (await request('/')).text()
   assert.ok(page.includes(name), 'Design Studio client registered')
-  async function call(method, args = {}) {
-    const result = await (await request('/design-studio/__api/studio.' + method, args)).json()
+  async function studio(method, args = {}) {
+    return (await request('/design-studio/__api/studio.' + method, args)).json()
+  }
+  async function call(method, args) {
+    const result = await studio(method, args)
     assert.ok(result.ok, method + ' failed: ' + result.error)
     return result.data
   }
   const slug = 'test-design'
   assert.deepEqual(await call('list'), [])
   await call('create', { slug, target: 'android' })
-  const [summary] = await call('stamps')
-  assert.equal(summary.target.kind, 'android')
-  assert.ok(!('files' in summary))
+  const desktop = 'test-compose'
+  await call('create', { slug: desktop, target: 'compose' })
+  const expectedTargets = { [slug]: 'android', [desktop]: 'compose' }
+  for (const method of ['list', 'stamps']) {
+    const rows = await call(method)
+    assert.equal(rows.length, 2)
+    assert.deepEqual(Object.fromEntries(rows.map(row => [row.slug, row.target.kind])), expectedTargets, method)
+    if (method === 'stamps') assert.ok(rows.every(row => !('files' in row)))
+  }
+  const compose = await call('app.status')
+  assert.equal(compose.configured, false)
+  assert.equal(compose.state, 'stopped')
+  await call('delete', { slug: desktop })
+
+  // Only inspect configuration in this disposable profile. Do not discover
+  // workbenches, enumerate devices, start Appium or launch a Gradle build.
+  async function expectQaLensDisabled() {
+    const features = await call('features')
+    assert.equal(features.qalensEnabled, false)
+    assert.equal(features.qalensSidecar, false)
+    for (const method of ['qalens.target', 'qalens.selection', 'qalens.preview', 'qalens.pick']) {
+      const denied = await studio(method, { slug })
+      assert.equal(denied.ok, false, method)
+      assert.match(denied.error, /QaLens is disabled/i, method)
+    }
+  }
+  await expectQaLensDisabled()
+  await call('config.save', { patch: { qalens: { enabled: true } } })
+  assert.equal((await call('features')).qalensEnabled, true)
+  const target = { package: 'com.example.fixture', serial: 'fixture-1', projectRoot: cwd }
+  await call('qalens.target.save', { slug, ...target })
+  const selection = await call('qalens.selection', { slug })
+  assert.deepEqual(selection.target, target)
+  assert.equal(selection.companion.state, 'stopped')
+  assert.equal(selection.companion.connected, false)
+  await call('config.save', { patch: { qalens: { enabled: false } } })
+  await expectQaLensDisabled()
+  console.log('PASS: Android and Compose targets, QaLens default, offline opt-in and disable')
+
   const preview = await (await request('/design-studio/' + slug + '/html/index.html')).text()
   assert.match(preview, /<!doctype html>/i)
   const initial = (await call('history.list', { slug })).head
@@ -127,7 +166,7 @@ try {
   assert.equal(archive.readUInt32LE(0), 0x04034b50)
   assert.equal(archive.readUInt32LE(archive.length - 22), 0x06054b50)
   assert.ok(archive.includes(Buffer.from(png, 'base64')))
-  const blocked = await (await request('/design-studio/__api/studio.pages.create', { slug, pageId: 'three' })).json()
+  const blocked = await studio('pages.create', { slug, pageId: 'three' })
   assert.equal(blocked.ok, false)
   assert.match(blocked.error, /FROZEN/)
   await call('unfreeze', { slug, confirm: true })
@@ -137,6 +176,11 @@ try {
   const template = 'menu-tiles'
   await call('templates.create', { slug, template })
   assert.equal((await call('history.list', { slug })).count, 1)
+  assert.equal((await call('stamps'))[0].target.kind, 'device')
+  await call('config.save', { patch: { qalens: { enabled: true } } })
+  assert.deepEqual(await call('qalens.target', { slug }), { package: '', projectRoot: '' },
+    'reusing a deleted slug must not inherit its phone or project binding')
+  await call('config.save', { patch: { qalens: { enabled: false } } })
   const installed = await request('/design-studio/' + slug + '/html/index.html')
   const gallery = await request('/design-studio/__templates/' + template + '/html/index.html')
   assert.equal(await installed.text(), await gallery.text())

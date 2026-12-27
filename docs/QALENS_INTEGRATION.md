@@ -15,6 +15,15 @@ match.
 
 ## Install Design Studio
 
+For an isolated demo of this checkout on DSH `0.4.0-rc.1`, run
+`bash scripts/preview-dsh.sh --demo` with Node and the DSH CLI available.
+Set `DSH_CLI` to choose the executable. The script uses a separate home,
+workspace and web profile under `~/.dsh-studio-preview` and downloads the
+official mock provider. Send a first message to show the conversation tabs.
+Press Control+C to stop. Omit `--demo` for a separate live profile with your
+own provider. The plugin also supports DSH `0.4.0-alpha.3` and the compatible
+0.3 line. The preview script specifically targets RC.1.
+
 If Design Studio is already installed, do not install it again. Otherwise use
 its [installation instructions](../README.md#quick-start) and the host's
 approved DSH profile. The documented registry command has this form:
@@ -30,17 +39,25 @@ point to a reviewed checkout containing these changes. Reload the plugin and
 refresh the client after installing or changing it; avoid interrupting an active
 team session. Enabling the companion is a separate setting below.
 
-The `qalens-integration` agent skill in this package is repo-local guidance.
-Installing the plugin does not itself prove DSH or another agent runtime has
-discovered that skill. Follow the host's actual skill-loading instructions if
-it should be available to agents; do not silently copy or enable it globally.
+For a reviewed local checkout, use the team's development profile. Replace the
+absolute path and profile name as needed. If you changed client sources, run
+`npm run build:client` in that checkout before linking.
+
+```sh
+dsh plugin --profile desktop add "link:/absolute/path/to/DSH-Design-Studio"
+```
+
+Reload the plugin and refresh the client. The plugin registers its bundled
+`qalens-integration` skill in DSH. Other harnesses can use the standalone
+QaLens workbench, a copied edit prompt or the workbench's optional MCP server.
+Each harness manages its own tool permissions and model access.
 
 ## What is optional
 
 | Piece | Needed for | Independent choice |
 | --- | --- | --- |
 | Design Studio plugin | Web design and optional App surfaces | No QaLens SDK or Python is required for the web editor. |
-| QaLens companion setting | Reading a paired workbench selection in Design Studio | Off by default. Enable only when wanted; this changes no Android dependencies. |
+| QaLens companion setting | Inspecting an approved app from Studio and preparing reviewed tasks | Off by default. Enable only when wanted; this changes no Android dependencies. |
 | QaLens Android SDK | Inspecting a host's Compose UI through QaLens | Install only in an approved QA/debug host variant. |
 | QaLens Python workbench | The separate local phone/PC inspector | Start separately, or explicitly start the configured sidecar. |
 | Auto-tag compiler/source map | Experimental source references for supported Compose calls | Not required for normal QaLens selection; no automatic installation. |
@@ -160,24 +177,25 @@ requests, or assume encrypted data can be decoded without the host's serializer.
 2. Build and install the team's approved QaLens-enabled QA app. Start it on an
    authorized emulator or phone using synthetic/test data. The app must include
    an appropriate active SDK and its usual phone-facing control surface.
-3. Start the existing local workbench from the chosen QaLens checkout:
+3. Start the local workbench from the extracted QaLens Workbench bundle or checkout:
 
    ```sh
-   python3 tools/local-bridge/server.py --gui --port 0
+   python3 qalens.py
    ```
 
-   Run this from that checkout's root. Python 3 and `adb` are requirements for
-   this optional workbench, not the Design Studio web editor. Use the printed
-   loopback URL. Do not expose the server to a LAN or tunnel it to other users.
-4. In Design Studio's **App** target selector, choose **Android · QaLens**.
+   Older checkouts use `python3 tools/local-bridge/server.py --gui`. The new launcher
+   uses Python 3.9+ and looks for adb in common SDK folders. Use the printed
+   loopback URL. Add `--port 0` for a free port. Do not expose the server to a LAN or tunnel it to other users.
+4. In **Design Studio**, set **Target** to **Android app** and create a design.
+   Open **Android → Use QaLens**, or choose **Android · QaLens** under **App target**.
    When a workbench answers on `http://127.0.0.1:8765` (its default port) or at
    the URL you attached before, the panel offers **Attach to QaLens at …**; on
    another port, attach its printed URL under **Connection**. The probe only
    reads the workbench's bootstrap endpoint and attaches nothing by itself. A
    workbench you attached is reattached when the panel reopens, including after
    a harness restart, until you press **Disconnect** or disable QaLens in
-   settings. Then choose **Scan for QaLens
-   apps**. Select an authorized device and installed app, then **Use this app**;
+   settings. For a new target with a paired phone, choose **Use connected app**
+   to bind the displayed package and device. Otherwise choose **Scan for QaLens apps**. Select an authorized device and installed app, then **Use this app**;
    no package typing is needed. This scan finds installed apps advertising the
    QaLens Control launcher, not proof that the SDK is currently enabled or the
    app is running. Older or customized SDKs may not appear; enter their package
@@ -194,9 +212,8 @@ requests, or assume encrypted data can be decoded without the host's serializer.
    use the printed address, without credentials or a path.
 5. In QaLens select the phone and installed app, choose **Connect**, and approve
    the request on the phone. Turn on **Link phone & web selection** when choosing
-   elements in the workbench, or select on the phone. Select one visible Compose
-   element and check that its identity appears in Design Studio. A package
-   mismatch prevents source attribution.
+   elements in the workbench. You can also select on the phone or in Studio's
+   **Phone inspector**. Return to the app after approval.
 
 Alternatively, the harness process may be started with an absolute
 `DSH_QALENS_CHECKOUT` and optional `DSH_QALENS_PYTHON` and
@@ -206,34 +223,61 @@ settings, not fields in a web request; setting them does not enable the
 integration. Attaching to an already-running workbench is often easier when a
 desktop launcher does not inherit shell environment variables.
 
-The workbench remains its own window. Do not embed it in an iframe, proxy its
-privileged endpoints, copy its tree/mirror into the plugin, or poll phone actions
-to emulate selection. The PC API is internal and version-sensitive; use the
-workbench shipped with the chosen SDK revision. Use only one input controller
-on a device at a time: QaLens mirror control, Appium, or another automation
-controller. Stop or pause the others before acting.
+## Pick an element and request a change
 
-The companion keeps the desktop session and phone connection nonce in memory.
-Never put either in documentation, issue reports, test output, shell history,
-agent prompts or repositories. Reading a component creates a bounded,
-in-memory preview in the workbench; it does not save a file. Values, tags,
-routes, source paths and snippets can contain sensitive data. The App panel
-shows what the draft will send; a user must review it before sending to a model.
-The request asks the normal main-chat agent for a read-only investigation; that
-instruction is **not** a tool sandbox and the agent retains normal permissions.
+1. In Studio, choose **Capture masked preview**. This reads the app window and
+   visible Compose elements. Use synthetic data because SDK masks may miss
+   private pixels. The preview stays local and is excluded from the task text.
+2. Hover to outline a target, then click it or filter the element list by tag,
+   label, role or action. Selecting opens the inspector on the phone without
+   activating the control. Check **Selected element** and its source candidates.
+   If the layout changes, refresh and select again. **Auto-refresh** is optional
+   and pauses while you hover. For dialogs, full-motion scrcpy or pointer control,
+   open the separate QaLens workbench. Use one device input controller at a time.
+3. Type a specific change, such as “Increase the space above the balance and
+   keep the amount on one line.” Choose the handoff that matches your intent.
 
-Disabling the setting stops an owned sidecar/detaches the companion. It does
-not uninstall the SDK, revoke previously shared files or erase app data. An
-attached workbench is a separate process and remains running: disconnect it in
-its own UI and stop the phone inspector when access should end.
+| Goal | Action |
+| --- | --- |
+| Ask for a plan | **Pin selection** for up to eight elements. Open **Review request before sending**, then copy the draft or ask DeepSeek to investigate. Pins describe the screen at capture time. |
+| Request a source edit | Choose **Fix in code**, check the exact task and target, then choose **Send reviewed task to DeepSeek**. This queues a request in the main chat. |
+| Investigate or test | Choose **Debug this screen**, **Audit this screen** or **Write a UI test** and review before sending. **Load diagnostics** explicitly reads evidence for the panel. |
+| Use another harness | Choose **Edit with another agent**, review, then **Copy edit prompt**. Paste into the coding agent for the app workspace. The text includes element geometry and available source candidates. Live MCP access requires separate setup in QaLens. |
+
+The main chat retains normal permissions. A task may ask the agent to read
+screenshots, logs or app data, operate the app, edit files or build a QA variant.
+A plan request is advisory. Confirm the target and review what your model may
+receive. Copying a prompt grants no device access.
+
+To compare two states during the same connection, choose **Set baseline**,
+change the UI and **Refresh** on the same screen at the same window size.
+Drag the slider to compare the images. **Clear baseline** restores image
+selection. This is a manual visual comparison. The preview and baseline
+are temporary and can be lost when you leave the panel, hide the window,
+disconnect or change targets. After reinstalling, pair again and capture fresh
+evidence.
+
+Keep workbench credentials private. The companion holds the desktop session
+and connection nonce in memory. The Studio client retains some settings,
+drafts and pins across tab changes and reloads in browser session storage.
+Drafts and pins belong to one design and conversation. Tags, routes, paths, snippets,
+typed values and diagnostic records can contain sensitive data.
+
+Disabling the companion stops a sidecar it owns and detaches an independently
+started workbench. Stop the phone inspector separately to end phone access.
+Disabling leaves the SDK, app data and previously shared files intact.
 
 ## Developer tools for the agent
 
-With a workbench attached and the app approved on the phone, the main chat can
-work on the live app through `design_studio` actions; Appium is not involved:
+Save the Android package for your design before using live device operations.
+Pass its design slug on every call, for example
+`design_studio action=qalens_screen slug=checkout`. A saved device serial also
+has to match. The app must be approved on the phone and the workbench attached.
+These Studio tools run independently of Appium and the standalone MCP server.
 
 | Action | What the agent gets |
 | --- | --- |
+| `qalens_selection` | Current linked selection and source claim |
 | `qalens_screen`, `qalens_shot`, `qalens_find` | Screen outline with node ids, a masked screenshot, QaLens XPath matches |
 | `qalens_act` | Tap, type or scroll one element, then what appeared, disappeared or changed; the step is recorded |
 | `qalens_logs`, `qalens_network`, `qalens_data`, `qalens_sql` | Recent logs, network calls (bodies only if the app captures them), decoded app values, read-only SQL |
@@ -242,14 +286,10 @@ work on the live app through `design_studio` actions; Appium is not involved:
 | `qalens_audit` | Unlabeled actions, touch targets under 48 dp, duplicate tags, untagged actions |
 | `qalens_flow`, `qalens_replay`, `qalens_test` | The recorded path, a replay after reinstall, and a Compose UI test or Maestro flow |
 
-A design whose QaLens target names a package refuses to act on a different
-connected app. Device commands are sent once and never retried. A password
-field's typed value is not recorded. Reinstalling the app ends the QaLens
-session, so the operator approves the phone again before `qalens_replay`.
-
-The QaLens panel's Developer tools card sends the common tasks (Fix in code,
-Debug this screen, Audit this screen, Write a UI test) to the main chat, which
-keeps its normal tool permissions.
+Device commands are sent once. A reconnect during an operation can invalidate
+the step. Check the screen again before resuming. Review recorded actions
+before replaying them. Never type secrets because ordinary input may become
+part of a saved flow. After a reinstall, obtain fresh phone approval.
 
 ## Source claims and the optional auto-tag experiment
 
@@ -262,7 +302,8 @@ output path and compares the source hash. It reports:
   the current local source SHA-256. This does not independently prove that the
   installed APK came from that build or that every merged semantic node maps
   one-to-one to source.
-- **candidate**: a tag or alias suggests a location, without a source reference.
+- **candidate**: a tag, alias, text literal or resource suggests a location.
+  Check the source before editing.
 - **ambiguous**: multiple local locations match.
 - **stale**: the current local source hash differs from the map.
 - **unavailable**: the reference, matching target, map, source or support is
@@ -310,7 +351,22 @@ active QaLens components/permissions and any debug source map. Keep unrelated
 host permissions intact. Successful Kotlin compilation alone is not release
 isolation.
 
-Then separately record actual observations:
+### Optional picker smoke test
+
+With a disposable QA app already paired, leave a uniquely tagged element
+visible. From the Design Studio checkout, substitute the workbench URL,
+package, adb serial and tag for your fixture.
+
+```sh
+node scripts/check-qalens.mjs http://127.0.0.1:8765 com.qalens.sample emulator-5554 home.total.balance
+```
+
+The script captures a masked preview, selects the element on the phone, checks
+the linked component and constructs a portable prompt in memory. It uses the
+companion client directly. It does not send to chat, invoke a model or test the
+installed plugin UI.
+
+### Acceptance checks
 
 1. **Plugin:** with the companion off, verify web/Appium/Compose workflows still
    work and no QaLens sidecar is started. Enable and save; verify only the
@@ -324,11 +380,11 @@ Then separately record actual observations:
    and pair through the real phone-approval UI. Verify a selection, screen/route
    when provided, and source claim or an honest unavailable result. Test
    disconnect, denied approval and reconnect; a server bootstrap is not pairing.
-4. **Design Studio:** open the separate workbench, select the same element on
-   phone/web and confirm the App panel follows it; pin it, review the draft and
-   explicitly send/copy only if appropriate. Check a package mismatch and hidden
-   tab behavior. Never present a synthetic provider or mock DOM as a real model
-   or a real-device end-to-end test.
+4. **Design Studio**. Pick a tagged element in the masked preview and confirm
+   the phone highlights it. Select another in the workbench and check that
+   Studio follows. Compare two frames and review a task without sending it.
+   Change the selection, device or package and confirm stale tasks cannot be
+   sent. Hide the panel and check the preview is discarded.
 5. **Host behavior:** verify the existing app navigation, accessibility, window
    behavior, error delivery and startup; test only chosen optional integrations.
    Report what was not tested, device/API level and whether a real model was used.

@@ -15,16 +15,17 @@ no second tab.
 The companion is **off by default**. In **Settings → Design Studio**, enable
 **Enable QaLens companion** and press **Save changes**, then choose **Android ·
 QaLens** in the App target selector. Enabling does not install an SDK, start a
-workbench, or pair a phone. This read-only integration uses an existing QaLens workbench for its Compose mirror and selection; Design Studio
-shows the selected component and a source claim. It does not embed or replace
-the workbench, edit source, or automatically build the app. **Appium fallback**
-and **Compose Desktop** remain separate modes. Avoid sending Appium actions and
-QaLens mirror controls to the same device at the same time.
+workbench, or pair a phone. The inspector reads masked captures from a paired
+workbench. Selecting an element highlights it without tapping the app. The
+agent can operate the paired app through separate QaLens actions when enabled.
+**Appium fallback** and **Compose Desktop** remain separate modes. Use only one
+device input controller at a time.
 
 1. Run the existing QaLens workbench on this machine and enter its exact
    `http://127.0.0.1:<port>` URL in the companion, then choose **Attach**.
    Only numeric IPv4 loopback HTTP origins are accepted.
-2. Choose **Scan for QaLens apps**, select an authorized
+2. For an already paired app, choose **Use connected app**. Alternatively,
+   choose **Scan for QaLens apps**, select an authorized
    device and app, then choose **Use this app**. The scan finds installed apps
    advertising the QaLens Control launcher; it cannot prove an app is running
    or that QaLens is enabled. For older/custom SDKs that do not appear, enter
@@ -38,7 +39,9 @@ QaLens mirror controls to the same device at the same time.
 3. Choose **Open QaLens**. In its workbench, select the same device and app,
    pair the debug/QA build and approve on the phone. Select on the
    phone, or turn on **Link selections** in the workbench before selecting
-   there. The companion reads while its App tab and browser are visible.
+   there. In Studio, choose **Capture masked preview** and select an element
+   on the image or from the list. Use synthetic data as masking may miss
+   private pixels. The companion reads while its App tab and browser are visible.
 4. Review the source badge. `verified` means a unique runtime source reference
    matched a debug source-map entry and the current local source SHA-256. It
    does **not** independently establish the installed APK's build identity.
@@ -65,13 +68,16 @@ Select a component in QaLens and choose **Pin selection** in Design Studio.
 Pin up to eight elements from the same connected target, write one shared intent,
 and open **Review request before sending** before choosing **Ask DeepSeek to
 investigate** or **Copy draft**. The selection and draft appear side by side on
-wide screens. Switching the App target or another workspace tab keeps the draft
-in memory and pauses QaLens polling while its panel is hidden. Drafts are cleared
-when changing design projects or reloading the page. Quick prompts help start a
-request. The main-chat handoff asks for a read-only plan; it does not itself edit, build, install, or operate the
-app. The normal main-chat agent retains its usual tool permissions: the read-only
-instruction is advisory, not a sandbox. Pins are in-memory snapshots, not proof that the current screen or APK
-is unchanged. A connection or project change blocks sending until reselected.
+wide screens. Studio keeps drafts in browser session storage for the same
+design and chat across tab switches and reloads. Polling pauses while the
+panel is hidden. A different project or chat has its own draft. Pins capture
+what you selected at the time. Reconnect and pin again after a target or
+connection change. The investigation request asks the main agent for a
+read-only plan. The agent retains its normal tool permissions.
+
+For an implementation request, choose **Fix in code** and review the exact
+task before sending. For a portable prompt or a visual comparison, see
+[Pick an element and request a change](QALENS_INTEGRATION.md#pick-an-element-and-request-a-change).
 
 The reviewed request includes package, source-root path, screen/route, test tag,
 actions, and source claim candidates. It excludes component labels, values,

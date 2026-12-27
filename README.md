@@ -7,9 +7,14 @@ Everything is backed by real files in the current workspace under
 `design-studio/`, and the install is **launch-persistent**: install once, the
 Design Studio tab is there on every launch.
 
+> **2.15.0-preview.1 — Design Studio plugin preview.** The optional
+> [QaLens phone inspector](#optional-android-qalens-companion) lets you pick a
+> Compose element, compare two frames and review a task before sending it to
+> the current chat. QaLens starts disabled.
+
 This checkout supports DSH **0.4.0-alpha.3** and **0.4.0-rc.1** alongside the 0.3 line. The
 [engineering review](docs/engineering-review.md) covers the revised storage
-and polling behavior, integration checks and work remaining for a standalone app.
+and polling behavior, integration checks and platform dependencies.
 
 ## Screenshots
 
@@ -996,6 +1001,19 @@ companion** in **Settings → Design Studio**, save, then choose **Android ·
 QaLens** in App. Enabling the desktop setting does not install an SDK, start a
 server, pair a phone, or change a host app. The web editor and other app targets
 work independently.
+
+In an approved QA app, choose **Use connected app** and **Capture masked
+preview**. Select an element on the image or in the list. Studio highlights
+the selection without tapping it. Choose **Set baseline** to compare two
+captures, or **Fix in code** to review a change request for the current chat.
+Use synthetic data. Masking may miss private pixels.
+
+[View the phone inspector with sample data](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-picker.png)
+
+To try this checkout on DSH 0.4.0-rc.1, run `bash scripts/preview-dsh.sh --demo`.
+It links the plugin in a dedicated web profile and installs the official mock
+provider there. The mock replies without editing files. Send a first message
+to show the Studio tab. A phone preview requires a separate paired workbench.
 
 The [integration guide](docs/QALENS_INTEGRATION.md) covers opted-in installation,
 QA/release variants, the existing workbench, privacy, verification and rollback.

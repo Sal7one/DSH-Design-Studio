@@ -55,3 +55,41 @@ test('pins deduplicate, bound capacity, and reject changed or disconnected targe
   assert.equal(captureAndroidSelection(sample(), { ...target, package: 'other.app' }), null)
   assert.equal(captureAndroidSelection({ ...sample(), mismatch: 'wrong target' }, target), null)
 })
+
+test('portable edit requires current selection, excludes credentials, evidence and Studio commands', async () => {
+  const { portableEdit } = await import('../lib/client/src/android-change-draft.js')
+  const view = sample()
+  view.claim.reason = 'search matched private-text'
+  const text = portableEdit(captureAndroidSelection(view, target), 'Make the button bigger')
+  assert.match(text, /button bigger/)
+  assert.match(text, /Home.kt/)
+  assert.match(text, /qalens_tree/)
+  assert.doesNotMatch(text, /private-|secret-|design_studio|127.0.0.1|instance-a/)
+  view.companion.selection.snapshotWarning = 'stale'
+  assert.equal(portableEdit(captureAndroidSelection(view, target), 'edit'), '')
+})
+
+test('picker hits the smallest element, prefers a tag for ties and separates baselines', async () => {
+  const { qaHit, qaComparable } = await import('../lib/client/src/qalens-picker.js')
+  const child = { bounds: { left: 10, top: 10, right: 50, bottom: 60 }, actions: [] }
+  const frame = { scopeId: 'first', screen: 'home', route: 'home', width: 100, height: 200, nodes: [
+    { bounds: { left: 0, top: 0, right: 100, bottom: 200 }, tag: 'parent', actions: [] },
+    child, { ...child, tag: 'submit' },
+  ] }
+  assert.equal(qaHit(frame, 10, 10).tag, 'submit')
+  assert.equal(qaHit(frame, 50, 20).tag, 'parent')
+  assert.equal(qaHit(frame, -2, 0), null)
+  assert.equal(qaComparable(frame, { ...frame }), true)
+  for (const key of ['scopeId', 'width', 'height', 'route', 'screen']) assert.equal(qaComparable(frame, { ...frame, [key]: null }), false)
+})
+
+test('manually entered packages also bind pins to the connected device', () => {
+  const view = sample()
+  view.companion.connectedTarget = { package: target.package, serial: 'one' }
+  const pins = [captureAndroidSelection(view, target)]
+  assert.equal(androidDraftReady(pins, view, target), true)
+  view.companion.connectedTarget.serial = 'two'
+  assert.equal(androidDraftReady(pins, view, target), false)
+  view.companion.connectedTarget.package = 'other.app'
+  assert.equal(captureAndroidSelection(view, target), null)
+})

@@ -280,3 +280,27 @@ test('different manager instances never reuse the public connection scope', asyn
     assert.notEqual(a.connectionInstance, b.connectionInstance);
   } finally { await first.stop(); await second.stop(); await f.close(); }
 });
+
+test("selection polling never reuses a cached or pending result for a different target", async () => {
+  const f = await fixture();
+  const bridge = createQaLensCompanion({ minimumIntervalMs: 60000 });
+  const target = { package: "example.qa", serial: "emulator-5554" };
+  try {
+    await bridge.attach(f.url);
+    const matching = bridge.poll({ expected: target });
+    const other = bridge.poll({ expected: { ...target, serial: "other" } });
+    assert.equal((await matching).selection.id, "node-a");
+    assert.equal((await other).component, null);
+    assert.equal((await bridge.poll({ expected: target })).selection.id, "node-a");
+    const count = f.state.requests.length;
+    for (const expected of [{ package: "other.app" }, { package: "" }]) {
+      const result = await bridge.poll({ expected });
+      assert.equal(result.component, null);
+      assert.equal(result.selection, null);
+    }
+    assert.deepEqual(f.state.requests.slice(count).map(r => r.path), ["/api/workbench", "/api/workbench"]);
+    for (const request of f.state.requests.filter(r => ["/api/selection", "/api/snapshot", "/api/component"].includes(r.path))) {
+      assert.equal(request.headers["x-qalens-connection"], "phone-a");
+    }
+  } finally { await bridge.stop(); await f.close(); }
+});

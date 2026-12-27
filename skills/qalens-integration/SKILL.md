@@ -28,15 +28,26 @@ does not replace it.
    A runtime flag and a release-built active AAR do not establish isolation.
 4. Connect to the existing loopback QaLens workbench, use its phone-approved
    pairing flow and keep sessions/tokens private. In the companion, scan for
-   installed QaLens apps and select one; this does not pair or prove the SDK is
-   active. A source folder is optional until source mapping is requested. Use one device input
-   controller. Do not iframe or rewrite QaLens, bypass approval, or infer host
-   runtime behavior from an SDK sample.
-5. Source-map instrumentation is a **separate experimental opt-in**. Preserve
+   installed QaLens apps and save the package for the design. Pass the design
+   slug on every live operation, e.g. `design_studio action=qalens_screen
+   slug=checkout`. Match the saved serial if present. Select one device input
+   controller. The source folder is optional until mapping is requested.
+5. In Studio choose **Capture masked preview** on synthetic data. Pick the
+   visible Compose target from the image or filtered list and confirm its
+   identity. Keep full-motion mirroring and control in the separate workbench.
+   Refresh stale selections. Choose **Load diagnostics** only when appropriate.
+6. Review the exact task before sending. Use pins for a plan, **Fix in code**
+   for an implementation request or **Edit with another agent** to copy a
+   portable prompt. Copying does not enable MCP or share the image. Check
+   separately what tools and model access the receiving agent has.
+7. For a same-session visual check, use **Set baseline**, change the UI,
+   **Refresh** at the same screen and dimensions, and compare manually.
+   After reinstalling, reapprove the app and capture fresh evidence.
+8. Source-map instrumentation is a **separate experimental opt-in**. Preserve
    manual/custom tags and treat tag matches as candidates; `verified` means a
    matching runtime source reference and local hash, not verified APK identity.
    Do not promise all Compose nodes, stable IDs, source access, or model reasoning.
-6. Verify actual dependency graphs and merged manifests for all production
+9. Verify actual dependency graphs and merged manifests for all production
    variants, then separately test QA startup, pairing and a live selection on an
    authorized device with synthetic data. Distinguish compilation, fixture,
    emulator, host runtime and real-model evidence in the handoff. Report exact

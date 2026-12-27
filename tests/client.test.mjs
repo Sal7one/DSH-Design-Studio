@@ -522,7 +522,7 @@ test('QaLens design draft queues reviewed context only for the same live target'
   const { runtime } = await import('../lib/client/src/runtime.js')
   const saved = { React: globalThis.React, h: globalThis.h, fetch: globalThis.fetch, ctx: runtime.ctx }
   const target = { package: 'com.example.app', projectRoot: '/workspace/app' }
-  const view = { target, companion: { connected: true, connectionInstance: 'instance-a', connectionRevision: 4, url: 'http://127.0.0.1:8765', selection: { id: 'one', screen: 'Home', actions: ['tap'] }, component: { content: { package: target.package, component: { tag: 'HOME', role: 'Button', label: 'private-label', attributes: [{ name: 'token', value: 'private-token' }] } } } }, claim: { state: 'candidate', reason: 'Only a tag', candidates: [] }, mismatch: '' }
+  const view = { target, companion: { connected: true, connectionInstance: 'instance-a', connectionRevision: 4, connectedTarget: { package: target.package, serial: 'device-a' }, url: 'http://127.0.0.1:8765', selection: { id: 'one', screen: 'Home', actions: ['tap'] }, component: { content: { package: target.package, component: { tag: 'HOME', role: 'Button', label: 'private-label', attributes: [{ name: 'token', value: 'private-token' }] } } } }, claim: { state: 'candidate', reason: 'Only a tag', candidates: [] }, mismatch: '' }
   const pin = captureAndroidSelection(view, target, 0)
   const sent = []
   let response = view
@@ -567,6 +567,108 @@ test('QaLens design draft queues reviewed context only for the same live target'
     assert.equal(sent.length, 1, 'a changed connection cannot queue the stale draft')
   } finally {
     globalThis.React = saved.React; globalThis.h = saved.h; globalThis.fetch = saved.fetch; runtime.ctx = saved.ctx
+  }
+})
+
+test('QaLens developer tasks recheck the reviewed selection before queueing or copying', async () => {
+  const { AppPanel } = await import('../lib/client/src/app-panel.js?reviewed-task')
+  const { runtime } = await import('../lib/client/src/runtime.js')
+  const saved = { React: globalThis.React, h: globalThis.h, fetch: globalThis.fetch, ctx: runtime.ctx,
+    navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator') }
+  const target = { package: 'example.qa', projectRoot: '/work/app', serial: 'phone-a' }
+  const view = { target, companion: {
+    connected: true, connectionInstance: 'instance-a', connectionRevision: 3,
+    connectedTarget: { package: target.package, serial: target.serial },
+    selection: { id: 'row', screen: 'Home', actions: ['tap'] },
+    component: { hash: 'first', content: { package: target.package,
+      component: { tag: 'submit', role: 'Button', label: 'private-label', value: 'private-value' } } },
+  } }
+  const intent = 'Increase the button padding'
+  const sent = [], copies = [], checks = []
+  let latest = view
+  function react(slots) {
+    let index = 0
+    return {
+      useState(initial) {
+        const i = index++
+        if (!(i in slots)) slots[i] = initial
+        return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value }]
+      },
+      useRef(initial) { return { current: initial } }, useEffect() {},
+      createElement(type, props, ...children) { return { type, props: props || {}, children } },
+    }
+  }
+  function find(node, predicate) {
+    if (!node || typeof node !== 'object') return null
+    if (predicate(node)) return node
+    for (const child of (node.children || []).flat(Infinity)) {
+      const hit = find(child, predicate)
+      if (hit) return hit
+    }
+    return null
+  }
+  try {
+    runtime.ctx = { get: () => ({ binding: id => ({ session: {
+      prompt: async (...args) => { sent.push([id, ...args]); return { ok: true } },
+    } }) }) }
+    Object.defineProperty(globalThis, 'navigator', { configurable: true,
+      value: { clipboard: { writeText: async text => { copies.push(text) } } } })
+    globalThis.fetch = async (url, options) => {
+      checks.push([String(url).split('/').at(-1), JSON.parse(options.body)])
+      return { ok: true, json: async () => ({ ok: true, data: latest }) }
+    }
+    globalThis.React = react(['qalens', false, true]); globalThis.h = React.createElement
+    const shell = AppPanel({ slug: 'demo', sessionId: 'chat-1' })
+    const panel = find(shell, n => n.type?.name === 'QaLensPanel')
+    const submit = 'Send reviewed task to DeepSeek'
+    const button = (tree, label) => find(tree, n => n.props?.label === label)
+    async function exercise(portable, companionChange = {}) {
+      const slots = ['', view, '', '', false, target.package, target.projectRoot, '', target, [], intent]
+      function render() {
+        globalThis.React = react(slots)
+        return find(panel.type(panel.props), n => n.props?.['aria-label'] === 'Developer tools')
+      }
+      const initial = render()
+      assert.equal(button(initial, submit), null)
+      const action = button(initial, portable ? 'Edit with another agent' : 'Fix in code')
+      assert.equal(action.props.disabled, false)
+      const counts = [sent.length, copies.length, checks.length]
+      action.props.onClick()
+      const review = render()
+      const text = flattenTree(find(review, n => n.type === 'pre'))
+      assert.match(text, /Increase the button padding/)
+      assert.match(text, /submit/)
+      assert.doesNotMatch(text, /private-label|private-value/)
+      assert.deepEqual([sent.length, copies.length, checks.length], counts, 'review alone discloses nothing')
+      latest = { target, companion: { ...view.companion, ...companionChange } }
+      await button(review, portable ? 'Copy edit prompt' : submit).props.onClick()
+      assert.equal(checks.length, counts[2] + 1)
+      assert.deepEqual(checks.at(-1), ['studio.qalens.selection', { slug: 'demo', fresh: true }])
+      assert.equal(button(render(), portable ? 'Copy edit prompt' : submit), null)
+      return text
+    }
+    const changed = { component: { ...view.companion.component, hash: 'same-id-new-row' } }
+    await exercise(false, changed)
+    await exercise(false, { connectedTarget: { ...view.companion.connectedTarget, serial: 'phone-b' } })
+    await exercise(true, changed)
+    await exercise(false, { selectionRevision: 4 })
+    delete view.companion.component.hash
+    const recycled = { component: { content: { ...view.companion.component.content,
+      component: { ...view.companion.component.content.component, label: 'replacement', text: ['Different row'] },
+    } } }
+    await exercise(false, recycled)
+    await exercise(true, recycled)
+    assert.deepEqual([sent, copies], [[], []])
+    const reviewed = await exercise(false)
+    assert.deepEqual(sent, [['chat-1', [{ type: 'text', text: reviewed }], 'queue']])
+    const portable = await exercise(true)
+    assert.doesNotMatch(portable, /design_studio|phone-a|instance-a/)
+    assert.deepEqual(copies, [portable])
+    assert.equal(sent.length, 1, 'portable copy does not send to chat')
+  } finally {
+    globalThis.React = saved.React; globalThis.h = saved.h; globalThis.fetch = saved.fetch; runtime.ctx = saved.ctx
+    if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator)
+    else delete globalThis.navigator
   }
 })
 

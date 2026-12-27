@@ -6,6 +6,11 @@ import { createQaLensCompanion } from "../lib/host/qalens-companion.js";
 import { createQaLensLive } from "../lib/host/qalens-live.js";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const previewPng = Buffer.alloc(24);
+PNG.copy(previewPng, 0, 0, 8);
+previewPng.write("IHDR", 12);
+previewPng.writeUInt32BE(400, 16);
+previewPng.writeUInt32BE(800, 20);
 const node = (id, extra) => ({ id, tag: "", text: [], description: [], role: "", enabled: true, bounds: { left: 0, top: 0, right: 300, bottom: 150 }, actions: [], ...extra });
 const SCREENS = {
   home: { screen: "Home", route: "home", nodes: [node("1", { tag: "pay", role: "Button", text: ["Pay"], actions: ["tap"] }), node("2", { text: ["24,580.00 SAR"] })] },
@@ -26,20 +31,26 @@ async function workbench() {
     state.headers.push(req.url);
     const id = state.connectionId;
     switch (req.url) {
-      case "/api/snapshot": return reply(200, { ok: true, connectionId: id, ...SCREENS[state.screen] });
+      case "/api/snapshot":
+        state.onSnapshot?.();
+        return reply(200, { ok: true, connectionId: id, viewport: { width: 400, height: 800 }, ...SCREENS[state.screen], ...state.override });
       case "/api/selectors":
         if (state.reconnect) state.connectionId = "conn-2";
         return reply(200, { ok: true, connectionId: id, suggestions: [{ title: "Test tag", xpath: "//node[@tag='pay']", matches: 1, stability: "tag" }] });
       case "/api/component": return reply(200, { ok: true, document: { content: { activity: "com.example.bank.MainActivity", viewport: { density: 2.625 } } } });
       case "/api/command":
         state.commands.push(body);
+        if (body.action === "select") return reply(200, { ok: true, accepted: !state.rejectCommand, id: body.id });
         if (body.xpath === "//node[@text='Gone']") return reply(409, { ok: false, error: "XPath is ambiguous (3 matches); scope it to a parent" });
         if (body.tag === "pay" || body.id === "1") state.screen = "receipt";
         return reply(200, { ok: true, accepted: !state.rejectCommand, id: "1", action: body.action });
       case "/api/events": return reply(200, { ok: true, connectionId: id, logs: [{ time: 1, type: "LOG", tag: "Pay", message: "payment failed: timeout" }], events: [],
         network: [{ time: 2, method: "POST", url: "https://bank/pay", status: 504, responsePreview: "{\"balance\":\"24580.00\"}" }] });
       case "/api/data": return reply(200, { ok: true, connectionId: id, dataSources: { session: { user: "Abdullah" } } });
-      case "/api/screenshot": res.writeHead(200, { "content-type": "image/png" }); return res.end(PNG);
+      case "/api/screenshot":
+        if (state.rotate) state.screen = "receipt";
+        state.shot = body;
+        res.writeHead(200, { "content-type": "image/png" }); return res.end(state.png || PNG);
       case "/api/sql":
         if (body.action === "start") return reply(200, { ok: true, connectionId: id, id: "q1", phase: "running" });
         if (++state.sqlPolls < 2) return reply(200, { ok: true, connectionId: id, id: "q1", phase: "running" });
@@ -115,7 +126,8 @@ test("all live tools check package and serial before reading device data", async
   const target = { package: "com.example.bank", serial: "other-device" };
   const { live, bench } = await setup(t, target);
   for (const read of [
-    () => live.find("bank", "//node"), () => live.data("bank"), () => live.sql("bank"),
+    () => live.preview("bank"), () => live.pick("bank", {}), () => live.logs("bank"),
+    () => live.network("bank"), () => live.shot("bank"), () => live.find("bank", "//node"), () => live.data("bank"), () => live.sql("bank"),
     () => live.sql("bank", { database: "db", query: "select 1" }),
     () => live.trace("bank", { text: "Abdullah" }), () => live.evidence("bank"),
     () => live.act("bank", { op: "tap", nodeId: "1" }),
@@ -169,4 +181,94 @@ test("overlapping actions never queue a stale node command", async (t) => {
   await assert.rejects(live.replay("bank"), /already running/);
   await first;
   assert.equal(bench.state.commands.length, 1);
+});
+
+test("the picker drops editable values and only selects an unchanged live element", async t => {
+  const { live, bench: { state } } = await setup(t);
+  state.png = previewPng;
+  state.override = { nodes: [node("1", { label: "private", value: "private", actions: ["type"] })] };
+  const frame = await live.preview("bank");
+  assert.deepEqual(state.shot, { includeOverlay: false });
+  assert.equal(frame.nodes[0].label, "[editable]");
+  assert.doesNotMatch(JSON.stringify(frame), /private|conn-1/);
+  const request = { nodeId: "1", layoutId: frame.layoutId, label: frame.nodes[0].label };
+  await live.pick("bank", request);
+  state.override.nodes[0].bounds.left = 9;
+  await assert.rejects(live.pick("bank", request), /layout changed/);
+  state.override.nodes[0].bounds.left = 0;
+  state.connectionId = "reconnected";
+  await assert.rejects(live.pick("bank", request), /layout changed/);
+  assert.deepEqual(state.commands, [{ action: "select", id: "1" }]);
+  state.override.windows = [{ kind: "window" }];
+  await assert.rejects(live.preview("bank"), /separate window/);
+  state.override = null;
+  state.rotate = true;
+  await assert.rejects(live.preview("bank"), /Layout changed/);
+});
+
+test("live reads require a design with a bound package", async t => {
+  const { live, bench } = await setup(t, { package: "" });
+  await assert.rejects(live.sql(), /design slug/);
+  await assert.rejects(live.data("bank"), /Save the Android package/);
+  assert.deepEqual(bench.state.headers, []);
+});
+
+test("picker frames belong to one design, masking policy, app window and target", async t => {
+  const target = { package: "com.example.bank", projectRoot: "/app" };
+  const { live, bench: { state } } = await setup(t, target);
+  state.png = previewPng;
+  const frame = await live.preview("bank");
+  const request = { nodeId: "1", layoutId: frame.layoutId, label: frame.nodes[0].label };
+  await assert.rejects(live.pick("second", request), /layout changed/);
+  state.override = { policyId: "new-policy" };
+  await assert.rejects(live.pick("bank", request), /layout changed/);
+  state.override = { nodes: [node("1"), node("1")] };
+  await assert.rejects(live.preview("bank"), /Ambiguous/);
+  state.override = { nodes: [node("a".repeat(129))] };
+  await assert.rejects(live.preview("bank"), /Ambiguous/);
+  state.override = { viewport: { width: 800, height: 400 } };
+  await assert.rejects(live.preview("bank"), /dimensions changed/);
+  state.override = null;
+  state.onSnapshot = () => { target.projectRoot = "/replacement"; };
+  await assert.rejects(live.pick("bank", request), /target changed/);
+  assert.deepEqual(state.commands, []);
+});
+
+test("picker rejects a reconnect after layout validation and does not retry a rejected selection", async t => {
+  const { live, bench: { state } } = await setup(t);
+  state.png = previewPng;
+  const frame = await live.preview("bank");
+  const request = { nodeId: "1", layoutId: frame.layoutId, label: frame.nodes[0].label };
+  state.rejectCommand = true;
+  await assert.rejects(live.pick("bank", request), /could not select/);
+  state.onSnapshot = () => { state.connectionId = "new-phone"; };
+  await assert.rejects(live.pick("bank", request), /stale|connection changed/);
+  assert.deepEqual(state.commands, [{ action: "select", id: "1" }]);
+});
+
+test("picker cannot interrupt a running action with a stale selection", async t => {
+  const { live } = await setup(t);
+  const action = live.act("bank", { op: "tap", nodeId: "1" });
+  await assert.rejects(live.pick("bank", {}), /already running/);
+  await action;
+});
+
+test("changing the target during flow reads cannot redirect actions or replay", async (t) => {
+  const target = { package: "com.example.bank", serial: "emulator-5554", projectRoot: "/old" };
+  const { live, bench, store } = await setup(t, target);
+  await live.act("bank", { op: "tap", nodeId: "1" });
+  const flow = [...store.values()][0];
+  bench.state.screen = "home";
+  bench.state.commands.length = 0;
+  for (const op of ["act", "replay"]) {
+    const entered = Promise.withResolvers(), loaded = Promise.withResolvers();
+    store.get = () => { entered.resolve(); return loaded.promise; };
+    const pending = op === "act" ? live.act("bank", { op: "tap", nodeId: "1" }) : live.replay("bank");
+    await entered.promise;
+    target.projectRoot += "/different";
+    loaded.resolve(flow);
+    if (op === "act") await assert.rejects(pending, /target changed/);
+    else assert.match(await pending, /target changed/);
+    assert.deepEqual(bench.state.commands, []);
+  }
 });

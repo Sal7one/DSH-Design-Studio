@@ -2,7 +2,14 @@
 
 All notable changes to `@sal7one/dsh-design-studio` are documented here.
 
-## Unreleased
+## 2.15.0-preview.1 — Design Studio plugin preview
+
+- Add an optional QaLens phone inspector with masked captures, a searchable
+  element list, a baseline comparison slider and reviewed requests for chat.
+- Keep drafts separate by conversation. Recheck the app, device and selection
+  before sending a task. Reject stale picks when a list reuses a row.
+- Test Android and Compose project creation and QaLens permission changes in
+  the packaged plugin. Add an isolated DSH 0.4.0-rc.1 demo profile.
 
 - Keep the live preview mounted across Studio tabs and resizes. Fit web designs
   to the pane by default, preserve explicit viewport choices and avoid duplicate

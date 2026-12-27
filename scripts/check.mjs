@@ -113,7 +113,7 @@ check(client.startsWith('// GENERATED FILE'), 'lib/client.js is the generated bu
   check(bundle.status === 0, 'client bundle is up to date (run npm run build:client)' + (bundle.status === 0 ? '' : '\n' + (bundle.stderr || '')))
 }
 
-for (const file of [...hostFiles, ...clientSources, 'lib/client.js', 'scripts/check.mjs', 'scripts/smoke-dsh.mjs']) {
+for (const file of [...hostFiles, ...clientSources, 'lib/client.js', 'scripts/check.mjs', 'scripts/check-qalens.mjs', 'scripts/smoke-dsh.mjs']) {
   const run = spawnSync(process.execPath, ['--check', join(root, file)], { encoding: 'utf8' })
   check(run.status === 0, 'syntax: ' + file + (run.status === 0 ? '' : '\n' + (run.stderr || '')))
 }

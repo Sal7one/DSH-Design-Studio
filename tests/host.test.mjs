@@ -584,14 +584,34 @@ test('QaLens route hides session and refuses source claims for a different app',
   const { createServer } = await import('node:http')
   const secret = 'session-should-not-leave-host'
   let requests = 0
-  const server = createServer((req, res) => {
+  const commands = []
+  let screenshotReads = 0
+  let title = 'Home'
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const server = createServer(async (req, res) => {
     requests++
     const send = (value) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)) }
     if (req.url === '/api/bootstrap') return send({ ok: true, session: secret })
     if (req.headers['x-qalens-session'] !== secret) { res.statusCode = 401; return send({ ok: false }) }
     if (req.url === '/api/workbench') return send({ ok: true, connected: true, phase: 'connected', connectionId: 'connection-a', connection: { serial: 'phone-a', package: 'other.app' } })
     if (req.url === '/api/selection') return send({ ok: true, connectionId: 'connection-a', selectedId: 'node-a' })
-    if (req.url === '/api/snapshot') return send({ ok: true, connectionId: 'connection-a', nodes: [{ id: 'node-a', sourceRef: 'a'.repeat(64), actions: ['tap'] }] })
+    if (req.url === '/api/snapshot') return send({ ok: true, connectionId: 'connection-a',
+      viewport: { width: 100, height: 100 }, screen: 'Main', nodes: [{
+        id: 'node-a', tag: 'HOME', text: [title], sourceRef: 'a'.repeat(64), actions: ['tap'],
+        bounds: { left: 10, top: 10, right: 90, bottom: 45 }, enabled: true,
+      }] })
+    if (req.url === '/api/screenshot') {
+      screenshotReads++
+      res.setHeader('content-type', 'image/png')
+      return res.end(png)
+    }
+    if (req.url === '/api/command') {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const command = JSON.parse(Buffer.concat(chunks).toString())
+      commands.push(command)
+      return send({ ok: true, accepted: true, id: command.id })
+    }
     if (req.url === '/api/component') return send({ ok: true, document: { content: { package: 'other.app', component: { tag: 'HOME' } } } })
     res.statusCode = 404; send({ ok: false })
   })
@@ -647,7 +667,10 @@ test('QaLens route hides session and refuses source claims for a different app',
     assert.equal(attached.ok, true)
     const result = await api('studio.qalens.selection', { slug: 'fixture' })
     assert.equal(result.ok, true)
-    assert.equal(result.data.companion.selection.id, 'node-a')
+    assert.equal(result.data.companion.selection, null)
+    assert.equal(result.data.companion.component, null)
+    assert.equal((await api('studio.qalens.preview', { slug: 'fixture' })).ok, false)
+    assert.equal(screenshotReads, 0, 'a different package cannot be captured')
     assert.equal(result.data.claim.state, 'unavailable')
     assert.match(result.data.mismatch, /other\.app/)
     assert(!JSON.stringify(result).includes(secret))
@@ -656,9 +679,29 @@ test('QaLens route hides session and refuses source claims for a different app',
     const wrongPhone = await api('studio.qalens.selection', { slug: 'fixture', fresh: true })
     assert.equal(wrongPhone.data.claim.state, 'unavailable')
     assert.match(wrongPhone.data.mismatch, /phone-b/)
+    assert.equal(wrongPhone.data.companion.component, null)
+    assert.equal((await api('studio.qalens.preview', { slug: 'fixture' })).ok, false)
+    assert.equal(screenshotReads, 0, 'a different device cannot be captured')
     const phoneA = await api('studio.qalens.target.save', { slug: 'fixture', package: 'other.app', projectRoot: '', serial: 'phone-a' })
     assert.equal(phoneA.data.serial, 'phone-a')
-    assert.equal((await api('studio.qalens.selection', { slug: 'fixture', fresh: true })).data.mismatch, '')
+    const selection = await api('studio.qalens.selection', { slug: 'fixture', fresh: true })
+    assert.equal(selection.data.mismatch, '')
+    assert.equal(selection.data.companion.selection.id, 'node-a')
+    const frame = await api('studio.qalens.preview', { slug: 'fixture' })
+    assert.equal(frame.ok, true, frame.error)
+    assert.equal(frame.data.png, png.toString('base64'))
+    assert.ok(!JSON.stringify(frame.data).includes(secret))
+    assert.ok(!JSON.stringify(frame.data).includes('connection-a'))
+    const pick = { slug: 'fixture', layoutId: frame.data.layoutId, nodeId: 'node-a', label: frame.data.nodes[0].label }
+    assert.equal((await api('studio.qalens.pick', pick)).ok, true)
+    assert.deepEqual(commands, [{ action: 'select', id: 'node-a' }], 'picking never taps the app')
+    const unchanged = await api('studio.qalens.selection', { slug: 'fixture', fresh: true })
+    assert.equal(unchanged.data.companion.selectionRevision, selection.data.companion.selectionRevision)
+    title = 'Different row'
+    const changed = await api('studio.qalens.selection', { slug: 'fixture', fresh: true })
+    assert.ok(changed.data.companion.selectionRevision > unchanged.data.companion.selectionRevision)
+    assert.equal((await api('studio.qalens.pick', pick)).ok, false)
+    assert.equal(commands.length, 1, 'a stale frame cannot select a replacement row')
     assert.equal((await api('studio.qalens.target.save', { slug: 'fixture', package: 'other.app', projectRoot: '', serial: 'bad serial' })).ok, false)
     const rejected = await api('studio.qalens.attach', { url: 'http://localhost:1234' })
     assert.equal(rejected.ok, false)

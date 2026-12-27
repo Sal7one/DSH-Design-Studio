@@ -34,6 +34,7 @@ const ORDER = [
   'history.js',
   'frame-diff.js',
   'android-change-draft.js',
+  'qalens-picker.js',
   'app-panel.js',
   'style-atlas.js',
   'templates.js',
