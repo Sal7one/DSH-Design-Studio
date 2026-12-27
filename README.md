@@ -13,13 +13,16 @@ and polling behavior, integration checks and work remaining for a standalone app
 
 ## Screenshots
 
-| Preview | Selection | Ask DeepSeek | Assets |
-| :---: | :---: | :---: | :---: |
-| [![Design Studio preview with the design switcher](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png) | [![Element selection over the live preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-select.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-select.png) | [![Ask DeepSeek about a selected element](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png) | [![Asset library with sha256 manifest](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-assets.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-assets.png) |
-| **Styles** | **Style tour** | **History** | **Settings** |
-| [![Attributed style atlas](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png) | [![Horizontal style tour above the preview](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-tour.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-tour.png) | [![Content-addressed edit history](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-history.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-history.png) | [![Vision and capture settings](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png) |
+Captured in DeepSeek Harness 0.4.0-alpha.3 with the Pulseboard example.
 
-*Click any screenshot for the full-size image.*
+| Preview | Element editor | Styles | Settings |
+| :---: | :---: | :---: | :---: |
+| [![Live preview with responsive controls](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-preview.png) | [![Change the selected element](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-edit-request.png) | [![Style atlas](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-style-atlas.png) | [![Design Studio in DeepSeek Settings](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png)](https://raw.githubusercontent.com/Sal7one/DSH-Design-Studio/main/repo-images/studio-settings.png) |
+
+<details>
+<summary>Earlier workbench reference images</summary>
+
+[Selection](repo-images/studio-select.png) · [Assets](repo-images/studio-assets.png) · [Style tour](repo-images/studio-style-tour.png) · [History](repo-images/studio-history.png)
 
 The **2.14 workbench** reference renders live in
 [docs/ui-refresh-2.14](docs/ui-refresh-2.14/): [dark Studio](docs/ui-refresh-2.14/studio-dark.png),
@@ -27,6 +30,8 @@ The **2.14 workbench** reference renders live in
 [panel target](docs/ui-refresh-2.14/studio-panel.png), [frozen handoff](docs/ui-refresh-2.14/studio-frozen.png),
 [settings dark](docs/ui-refresh-2.14/settings-dark.png), [settings light](docs/ui-refresh-2.14/settings-light.png)
 and [template kit](docs/ui-refresh-2.14/templates-dark.png).
+
+</details>
 
 ```text
 DSH-Design-Studio/
@@ -104,15 +109,13 @@ DSH-Design-Studio/
   report an honest fallback when the app exposes none. The session survives tab
   switches via a host keepalive and reconnects automatically. See [docs/android-app-targets.md](docs/android-app-targets.md).
 - **Live preview route** — `/design-studio/<slug>/html/index.html`, served by the
-  harness web server. Inline **Preview** is the default open tab and sits in a
-  two-row rail with every applicable workflow (Pages, Styles, Agent, Assets,
-  History, Review, Upload; **Templates** for panel targets; **Android** /
-  **Compose** for app targets). No modal, no top-right panel.
-  It renders a centered device at a real Desktop (1440×1600), Tablet, or Mobile viewport;
-  switching viewport resizes the whole device frame, and the surrounding area uses the
-  panel background instead of a white strip. A **Fit / 1:1** control (`1:1` default)
-  shows actual size with scrolling; Fit scales the device to the available pane. The open Studio polls the selected design's
-  stamp every 1.5s and auto-reloads the Preview/outline/assets on external edits.
+  harness web server. **Preview** opens with **Fit** enabled. The initial web
+  viewport follows the available Studio pane, with Desktop (1440×1600), Tablet
+  (834×1180) and Mobile (390×844) options. An explicit choice persists for
+  the current design. **Fit** scales to the available width and lets long web
+  pages scroll. **1:1** shows actual pixels. Switching Studio views keeps the
+  same preview frame, including scroll position. Studio checks the selected
+  design's stamp every 1.5 seconds and reloads on external edits.
 - **Small-screen (ESP32) design target** — create a design with
   `device: "esp32-466"` and it is born at the panel's real pixel grid: 466 × 466,
   round glass, the board's black/amber palette, a `.safe` content circle and a
@@ -138,25 +141,21 @@ DSH-Design-Studio/
   target** — labelled **Android** or **Compose**, and it *is* that app's live
   screen mirror (Appium screenshot + tree, or Compose Hot Reload). Binding an
   Appium config promotes a design to an Android target automatically.
-- **Target-aware tabs on two rows** — every applicable workflow is visible at
-  once in a two-row rail, with no "Show all tabs" toggle: a web project hides
-  panel **Templates** and the app mirror, a panel design shows **Templates** and
-  hides the app mirror, and an app target shows its **Android/Compose** view with
-  no panel Templates. A stored tab that becomes unavailable falls back to Preview.
+- **Target-aware tabs** — **Templates** appears on panel designs, and app
+  projects gain **Android** or **Compose**. In a narrow Studio pane, the first
+  two tabs remain visible and **More views** holds the remaining workflows.
+  A saved tab that no longer applies falls back to Preview.
 - **Motion cycles marked for the panel** — Preview reads the design's own CSS
   animations and lists each cycle in a **◍ Motion** strip (`blink 9s loop ·
   breathe 6.4s loop`). Click a cycle to pause it, or **Pause all** to freeze the
   screen on one frame for placement and contrast checks. Template manifests and
   prompt packs declare their cycles too.
-- **Large Studio workspace** — a 300px library (Designs, Assets, Outline) and a wide
-  tabbed work area (**Preview / Templates / App / Pages / Styles / Agent / Assets / History / Review / Upload**); the
-  **⚙ Settings** button opens the shared DeepSeek Design Studio settings page. The
-  workspace bar's **Design** selector lists every design in the workspace (🔒 when
-  frozen) and switches preview, files, history, assets and styles without leaving Preview.
-  Settings and Preview tabs span the full workspace; the standalone Settings page uses a
-  two-column layout at wide widths. **Open ↗** is a host action, not a link: it launches
-  the OS default browser (`rundll32` / `open` / `xdg-open`), bypassing the DSH in-app
-  browser.
+- **Workspace** — switch projects and targets in the header. **New** opens
+  the creation form. The **…** menu contains Refresh, Export zip and Delete.
+  Expand **Project library** in the editing views to browse designs, assets
+  and outline. The **Settings** button opens the Design Studio section in
+  DeepSeek Settings. Fields adapt to the width of that dialog, and the save
+  action stays visible while scrolling. **Open** launches the OS default browser.
 - **Design-brief routing** — a system-prompt section turns operator screen briefs into
   design systems automatically. The preview URL is derived from the live server origin.
 
@@ -300,9 +299,10 @@ Click **🎯 Select**, click any element in the live preview, describe the chang
 ### Settings & data
 
 - **Settings → Design Studio** — a single DeepSeek settings entry with internal
-  **Preferences** and **All designs** tabs. Preferences covers vision transport,
+  **Preferences**, **Presets** and **All designs** tabs. Preferences covers vision transport,
   review style, default style apply scope, reasoning effort, capture viewport,
-  agent preset, auto-verify, lifecycle and advanced presets. All designs is a
+  agent preset, auto-verify and lifecycle. Presets manages reusable fonts, colors
+  and spacing. All designs is a
   grouped workspace library with search, status filters, counts, latest ZIP
   dates and preview/zip/show-in-folder/delete actions.
 - **Everything survives restarts** — designs live on disk in the workspace
@@ -601,11 +601,9 @@ A design's target is one decision that cascades through the Studio:
 | 466 panel | **Android/Compose** view, Desktop/Tablet/Mobile viewports | a firmware screen mirrors no app, and a 1440px viewport cannot judge it |
 | Android / Compose | **Templates**, **Screen** viewport | the kit is panel-only; the design is verified in the real app |
 
-The tab rail shows every applicable tab at once, arranged in two rows on wide
-panes and wrapped on narrow ones. Applicability follows the target only (see the
-table above), so there is no Show-all toggle to hunt for. A stored tab that
-becomes hidden falls back to Preview, so switching designs never lands on an
-empty workspace.
+When the pane is 770 pixels wide or narrower, use **More views** for the
+remaining tabs. The menu shows the active view when you return to Studio.
+If a target change removes the selected tab, Studio opens Preview.
 
 ### Motion cycles
 

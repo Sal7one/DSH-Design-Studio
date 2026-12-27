@@ -122,7 +122,7 @@ test('without a detected workbench or a configured sidecar the panel explains ho
     await runDetection(panel)
     const tree = panel.render()
     assert.equal(find(tree, n => n.props && n.props.label === 'Start QaLens'), null, 'Start needs DSH_QALENS_CHECKOUT on the host')
-    assert.ok(find(tree, n => n.type === 'p' && String(n.children.join('')).includes('tools/local-bridge/server.py --gui')))
+    assert.ok(find(tree, n => n.type === 'code' && n.children.includes('python3 tools/local-bridge/server.py --gui')))
   } finally { panel.restore() }
 })
 

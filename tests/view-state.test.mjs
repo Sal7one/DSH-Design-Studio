@@ -516,6 +516,44 @@ test('deleting one preset leaves a later selection intact', () => withStudio(() 
     assert.equal(field('Name').value, 'two')
   })))
 
+test('history keeps the list while refreshing and ignores an earlier response', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, flush }) => {
+    const { HistoryPanel } = await import('../lib/client/src/history.js')
+    const view = () => render(HistoryPanel, { slug: 'demo' })
+    const list = id => ({ head: id, snapshots: [{ id, reason: id, seq: 1 }] })
+    routes['studio.history.list'] = () => list('baseline')
+    view()
+    await flush()
+    const gate = Promise.withResolvers()
+    routes['studio.history.list'] = () => gate.promise
+    const stale = button(view(), 'Refresh').onClick()
+    assert.match(JSON.stringify(view()), /baseline/)
+    routes['studio.history.list'] = () => list('newest')
+    await button(view(), 'Refresh').onClick()
+    gate.resolve(list('obsolete'))
+    await stale
+    assert.match(JSON.stringify(view()), /newest/)
+    assert.doesNotMatch(JSON.stringify(view()), /obsolete/)
+  })))
+
+test('history does not refresh a detached view after an undo finishes', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, flush, unmount, calls }) => {
+    const { HistoryPanel } = await import('../lib/client/src/history.js')
+    let reloads = 0
+    const view = () => render(HistoryPanel, { slug: 'demo', onChanged() { reloads++ } })
+    const gate = Promise.withResolvers()
+    routes['studio.history.list'] = () => ({ head: 'new', snapshots: [{ id: 'new', seq: 2 }] })
+    routes['studio.history.undo'] = () => gate.promise
+    view()
+    await flush()
+    const undo = button(view(), 'Undo last edit').onClick()
+    unmount()
+    gate.resolve({ seq: 1, files: 1 })
+    await undo
+    assert.equal(reloads, 0)
+    assert.equal(calls.filter(call => call.method === 'studio.history.list').length, 1)
+  })))
+
 test('asset refresh ignores stale responses and clears obsolete selections and delete prompts', () => withStudio(() =>
   withWorkspace(async ({ render, routes, flush }) => {
     const { AssetsModal } = await import('../lib/client/src/assets-modal.js')
@@ -636,3 +674,183 @@ test('preset drafts cannot overwrite another id or save nonnumeric spacing', () 
     assert.match(JSON.stringify(view()), /Spacing must be a number/)
     assert.equal(workspace.calls.some(c => c.method === 'studio.preset.save'), false)
   })))
+
+const studioFrame = tree => find(tree, node => node.type.name === 'ScaledPreview')?.props
+
+test('the canvas mounts without waiting for a slow model configuration check', () => withStudio(() =>
+  withWorkspace(async ({ routes, render, flush }) => {
+    const gate = Promise.withResolvers()
+    routes['studio.config'] = () => gate.promise
+    render()
+    await flush()
+    const first = studioFrame(render())
+    gate.resolve({ config: {} })
+    await flush()
+    assert.equal(first?.slug, 'demo')
+    assert.equal(first.tick, studioFrame(render()).tick)
+  })))
+
+test('a retained page uses the same URL before and after its manifest arrives', () => withStudio(() =>
+  withWorkspace(async ({ scope, routes, systems, render, flush }) => {
+    const gate = Promise.withResolvers()
+    systems[0].files = [{ path: 'pages/cart.html', size: 50 }]
+    writeRetained(scope, 'page', 'cart')
+    routes['studio.pages.list'] = () => gate.promise
+    render()
+    await flush()
+    const first = studioFrame(render())
+    gate.resolve({ default: 'index', pages: [{ id: 'index', path: 'html/index.html' }, { id: 'cart', path: 'pages/cart.html' }] })
+    await flush()
+    assert.equal(first.pagePath, 'pages/cart.html')
+    assert.equal(studioFrame(render()).pagePath, first.pagePath)
+  })))
+
+test('the first frame uses the new target size, with fit enabled and guides hidden by default', () => withStudio(() =>
+  withWorkspace(async ({ render, systems, flush }) => {
+    systems[1].target = { kind: 'device' }
+    systems[1].device = { id: 'esp32-466', w: 466, h: 466, round: true }
+    render()
+    await flush()
+    const switchTo = (from, to) => {
+      find(render(), n => n.type === 'select' && n.props.value === from).props.onChange({ target: { value: to } })
+      return studioFrame(render())
+    }
+    const first = switchTo('demo', 'other')
+    assert.equal(first.viewport, 'screen')
+    assert.equal(first.fit, true)
+    assert.equal(first.guides, false)
+    assert.equal(switchTo('other', 'demo').viewport, 'desktop')
+  })))
+
+test('creating a page opens it directly and does not reload it again on the next stamp poll', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, systems, flush, timers }) => {
+    const page = { name: 'Cart', id: 'cart', path: 'pages/cart.html' }
+    routes['studio.pages.list'] = () => ({
+      default: 'index', pages: [{ id: 'index', path: 'html/index.html' }, ...(systems[0].stamp.hash === 'added' ? [page] : [])],
+    })
+    routes['studio.pages.create'] = () => {
+      systems[0].stamp = { hash: 'added' }
+      systems[0].files = [{ path: page.path, size: 50 }]
+      return page
+    }
+    render()
+    await flush()
+    button(render(), 'Pages').onClick()
+    button(render(), 'New page').onClick()
+    find(render(), n => n.type === 'input' && n.props.placeholder === 'Checkout').props.onChange({ target: { value: page.name } })
+    await find(render(), n => n.props.onClick?.name === 'createPageNow').props.onClick()
+    const first = studioFrame(render())
+    await flush()
+    render()
+    for (const [fn, ms] of timers) if (ms === 1500) fn()
+    await flush()
+    const after = studioFrame(render())
+    assert.equal(first.pagePath, page.path)
+    assert.equal(after.pagePath, page.path)
+    assert.equal(after.tick, first.tick)
+  })))
+
+test('freezing and thawing an unchanged canvas preserve the frame and skip provider discovery', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, systems, flush, calls }) => {
+    routes['studio.freeze'] = () => { systems[0].frozen = true; return {} }
+    routes['studio.unfreeze'] = () => { systems[0].frozen = false; return {} }
+    render()
+    await flush()
+    const click = name => find(render(), n => n.props.onClick?.name === name).props.onClick()
+    const original = studioFrame(render())
+    click('openFreeze')
+    await flush()
+    await click('freezeDesign')
+    assert.equal(studioFrame(render()).tick, original.tick)
+    button(render(), 'Thaw design').onClick()
+    await click('thawDesign')
+    assert.equal(studioFrame(render()).tick, original.tick)
+    assert.equal(calls.filter(row => row.method === 'studio.config').length, 1)
+  })))
+
+test('manual Refresh picks up an external edit exactly once even if it arrives before polling', () => withStudio(() =>
+  withWorkspace(async ({ render, flush, systems, timers }) => {
+    render()
+    await flush()
+    const before = studioFrame(render()).tick
+    await button(render(), 'Refresh').onClick()
+    assert.equal(studioFrame(render()).tick, before)
+    systems[0].stamp = { hash: 'external-edit' }
+    await button(render(), 'Refresh').onClick()
+    assert.equal(studioFrame(render()).tick, before + 1)
+    for (const [fn, ms] of timers) if (ms === 1500) fn()
+    await flush()
+    assert.equal(studioFrame(render()).tick, before + 1)
+  })))
+
+test('a late capture does not attach to the next page', () => withStudio(() =>
+  withWorkspace(async ({ render, routes, flush }) => {
+    const gate = Promise.withResolvers()
+    routes['studio.snapshot'] = () => gate.promise
+    routes['studio.pages.list'] = () => ({
+      default: 'index', pages: [{ id: 'index', path: 'html/index.html' }, { id: 'cart', path: 'pages/cart.html' }],
+    })
+    render()
+    await flush()
+    render()
+    await flush()
+    const capture = button(render(), 'Capture').onClick()
+    find(render(), n => n.props['aria-label'] === 'Preview page').props.onChange({ target: { value: 'cart' } })
+    assert.equal(studioFrame(render()).pagePath, 'pages/cart.html')
+    gate.resolve({ dest: 'snapshots/home.png' })
+    await capture
+    assert.equal(find(render(), n => n.props['aria-label'] === 'Image for the design agent').props.value, '')
+  })))
+
+test('Studio opens the native Design Studio settings section directly', () => withStudio(async () => {
+  const { openDshSettings } = await import('../lib/client/src/studio-view.js')
+  const opened = []
+  runtime.ctx.get = service => service === 'settingsNavigation' ? { open: target => opened.push(target) } : undefined
+  assert.equal(openDshSettings(), true)
+  assert.deepEqual(opened, [{ section: 'design-studio' }])
+}))
+
+test('a narrow pane opens with a legible viewport and a retained secondary view stays reachable', () => withStudio(() =>
+  withWorkspace(async ({ scope, render, flush }) => {
+    const { preferredViewport } = await import('../lib/client/src/tabs.js')
+    assert.deepEqual([358, 564, 790, 1220].map(preferredViewport), ['mobile', 'mobile', 'tablet', 'desktop'])
+    writeRetained(scope, 'tab', 'upload')
+    render()
+    await flush()
+    const menu = find(render(), n => n.props['aria-label'] === 'More views')
+    assert.equal(menu.props.value, 'upload')
+    menu.props.onChange({ target: { value: 'history' } })
+    assert.equal(button(render(), 'History')['aria-pressed'], 'true')
+    button(render(), 'Preview').onClick()
+    button(render(), 'Mobile').onClick()
+    assert.equal(studioFrame(render()).viewport, 'mobile')
+    assert.equal(readRetained(scope, 'viewport'), 'mobile')
+  })))
+
+test('a visited preview stays mounted behind other views and is released on project change', () => withStudio(() =>
+  withWorkspace(async ({ render, flush }) => {
+    render()
+    await flush()
+    const first = studioFrame(render())
+    button(render(), 'Pages').onClick()
+    const pages = render()
+    assert.equal(studioFrame(pages).slug, first.slug)
+    assert.equal(find(pages, n => n.props.className === 'ds-col ds-preview-col').props.hidden, true)
+    button(pages, 'Styles').onClick()
+    assert.equal(studioFrame(render()).tick, first.tick)
+    find(render(), n => n.type === 'select' && n.props.value === 'demo').props.onChange({ target: { value: 'other' } })
+    assert.equal(studioFrame(render()), undefined)
+  })))
+
+test('review images enlarge on demand and return to the thumbnail on Escape', () => withStudio(async () => {
+  const { ReviewImage } = await import('../lib/client/src/dialogs-layout.js')
+  const { render } = mount(ReviewImage, { src: '/design-studio/demo/assets/images/capture.png' })
+  const dialog = () => find(render(), n => n.type === 'dialog')
+  assert.equal(dialog(), null)
+  find(render(), n => n.props['aria-label'] === 'Enlarge review image').props.onClick()
+  assert.equal(button(dialog(), 'Fit')['aria-pressed'], 'true')
+  button(dialog(), '1:1').onClick()
+  assert.equal(button(dialog(), '1:1')['aria-pressed'], 'true')
+  dialog().props.onCancel({ preventDefault() {} })
+  assert.equal(dialog(), null)
+}))

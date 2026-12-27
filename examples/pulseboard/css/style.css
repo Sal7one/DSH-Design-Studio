@@ -1,3 +1,6 @@
+/* Flex and grid rules must respect closed drawers and dialogs. */
+[hidden] { display: none !important; }
+
 /* ===== Pulseboard — design tokens ===== */
 :root {
   --bg: #0b0f19;
@@ -262,6 +265,10 @@ main { padding: 20px 22px 28px; display: flex; flex-direction: column; gap: 18px
   .table td.c-owner { display: none; }
 }
 @media (max-width: 560px) {
+  .topbar { padding: 12px; gap: 10px; }
+  .topbar-controls { gap: 8px; }
+  .topbar-controls .search { order: 1; flex: 1 0 100%; }
+  .topbar-controls .btn-primary { margin-left: auto; }
   .kpi-row { grid-template-columns: 1fr; }
   .service-grid { grid-template-columns: 1fr; }
   .drawer { width: 100vw; }

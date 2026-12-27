@@ -4,6 +4,14 @@ All notable changes to `@sal7one/dsh-design-studio` are documented here.
 
 ## Unreleased
 
+- Keep the live preview mounted across Studio tabs and resizes. Fit web designs
+  to the pane by default, preserve explicit viewport choices and avoid duplicate
+  reloads after local edits.
+- Simplify the project header, group extra views on narrow screens and adapt
+  Settings to the actual DSH dialog. Improve keyboard focus in editing dialogs.
+- Resize the style and template galleries, device panels, asset library and
+  history tools. Load styles in batches and search the full collection.
+
 - Support DSH 0.4.0-alpha.3 and 0.4.0-rc.1 alongside 0.3. Add an isolated web-profile smoke
   test and extract the catalog, queues, file listing and scaffolds into `lib/core`.
 - Follow workspace moves, resolve saved projects and route design chat to the
